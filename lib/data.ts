@@ -36,6 +36,9 @@ export type Photo = {
   event_date?: string;
 };
 
+// Fotos de ejemplo servidas por el sitio desplegado.
+const DEMO = "https://tengo-fotos-tgayp7-preview.freebuff.site/fotos";
+
 export const CATEGORIES = ["Culto", "Jóvenes", "Comunidad", "Bautismos", "Música"] as const;
 
 const SEED_ACTIVITIES: Activity[] = [
@@ -48,7 +51,7 @@ const SEED_ACTIVITIES: Activity[] = [
     summary:
       "Familias de tres congregaciones se reunieron para cerrar el año con cánticos, oración y un mensaje de esperanza.",
     body: "La noche comenzó con un tiempo de alabanza dirigido por el coro juvenil. Muchos hermanos compartieron testimonios de cómo Dios los acompañó durante el año.\n\nEl pastor principal recordó que la iglesia se reúne para servir y para llevar consuelo a los vecinos. Al final, los asistentes compartieron pan dulce y café caliente en el patio.",
-    cover_url: "/fotos/culto.jpg",
+    cover_url: `${DEMO}/culto.avif`,
     author_name: "Equipo Tengo Fotos",
     created_at: "2026-12-15T10:00:00Z",
   },
@@ -60,7 +63,7 @@ const SEED_ACTIVITIES: Activity[] = [
     event_date: "2026-12-06",
     summary: "Cinco jóvenes dieron un paso público de fe acompañados por sus familias y por toda la congregación.",
     body: "La jornada empezó temprano, con un desayuno compartido en la ribera. Después de un breve mensaje, cinco jóvenes confesaron su fe y fueron bautizados.\n\nLas familias celebraron con abrazos, fotos y oración. La iglesia agradece a los voluntarios que prepararon el lugar y la logística.",
-    cover_url: "/fotos/bautismo.jpg",
+    cover_url: `${DEMO}/bautismo.avif`,
     author_name: "Equipo Tengo Fotos",
     created_at: "2026-12-07T09:00:00Z",
   },
@@ -72,7 +75,7 @@ const SEED_ACTIVITIES: Activity[] = [
     event_date: "2026-11-28",
     summary: "Voluntarios de todas las edades llenaron 120 canastas para familias del barrio.",
     body: "Durante dos semanas, la congregación reunió alimentos, arroz, frijol, aceite y productos de primera necesidad. El sábado por la mañana, más de cuarenta voluntarios organizaron la entrega.\n\nCada canasta incluyó una tarjeta escrita a mano con un versículo de ánimo. Los líderes del barrio agradecieron el apoyo constante de la iglesia.",
-    cover_url: "/fotos/obra.jpg",
+    cover_url: `${DEMO}/obra.avif`,
     author_name: "Equipo Tengo Fotos",
     created_at: "2026-11-29T12:00:00Z",
   },
@@ -84,7 +87,7 @@ const SEED_ACTIVITIES: Activity[] = [
     event_date: "2026-11-21",
     summary: "Un fin de semana de fogata, estudio bíblico y amistad para más de 80 jóvenes.",
     body: "El campamento reunió a jóvenes de seis iglesias. Hubo dinámicas, deportes y un taller sobre propósito y servicio.\n\nLa última noche, alrededor de la fogata, los jóvenes compartieron oración y cantaron con guitarras. Varios pidieron información para sumarse a los grupos de estudio semanales.",
-    cover_url: "/fotos/campamento.jpg",
+    cover_url: `${DEMO}/campamento.avif`,
     author_name: "Equipo Tengo Fotos",
     created_at: "2026-11-22T18:30:00Z",
   },
@@ -96,24 +99,24 @@ const SEED_ACTIVITIES: Activity[] = [
     event_date: "2026-11-08",
     summary: "El coro y la banda juvenil presentaron un concierto con himnos clásicos y cánticos nuevos.",
     body: "El concierto abrió con un coro de niños y continuó con la banda juvenil. Asistieron hermanos de varias congregaciones de la zona.\n\nLa ofrenda recogida se destinó al fondo de becas para el campamento infantil del próximo verano.",
-    cover_url: "/fotos/coro.jpg",
+    cover_url: `${DEMO}/coro.avif`,
     author_name: "Equipo Tengo Fotos",
     created_at: "2026-11-09T20:00:00Z",
   },
 ];
 
 const SEED_PHOTOS: Photo[] = [
-  { id: "p-culto-1", activity_id: "culto-de-adoracion", url: "/fotos/culto.jpg", caption: "La congregación durante la alabanza", sort: 1 },
-  { id: "p-culto-2", activity_id: "culto-de-adoracion", url: "/fotos/coro.jpg", caption: "El coro juvenil dirigió los cánticos", sort: 2 },
-  { id: "p-culto-3", activity_id: "culto-de-adoracion", url: "/fotos/obra.jpg", caption: "Voluntarios que prepararon el café", sort: 3 },
-  { id: "p-bautismo-1", activity_id: "bautismos-en-el-rio", url: "/fotos/bautismo.jpg", caption: "Bautismos en el río al amanecer", sort: 1 },
-  { id: "p-bautismo-2", activity_id: "bautismos-en-el-rio", url: "/fotos/culto.jpg", caption: "Familias acompañando a los bautizados", sort: 2 },
-  { id: "p-obra-1", activity_id: "campaña-de-alimentos", url: "/fotos/obra.jpg", caption: "Voluntarios empacando las canastas", sort: 1 },
-  { id: "p-obra-2", activity_id: "campaña-de-alimentos", url: "/fotos/campamento.jpg", caption: "Entrega de alimentos en el barrio", sort: 2 },
-  { id: "p-campamento-1", activity_id: "campamento-de-jovenes", url: "/fotos/campamento.jpg", caption: "Fogata y cánticos la última noche", sort: 1 },
-  { id: "p-campamento-2", activity_id: "campamento-de-jovenes", url: "/fotos/obra.jpg", caption: "Equipo de cocina del campamento", sort: 2 },
-  { id: "p-coro-1", activity_id: "concierto-de-alabanza", url: "/fotos/coro.jpg", caption: "Coro y banda en el escenario", sort: 1 },
-  { id: "p-coro-2", activity_id: "concierto-de-alabanza", url: "/fotos/bautismo.jpg", caption: "Coro de niños abriendo el concierto", sort: 2 },
+  { id: "p-culto-1", activity_id: "culto-de-adoracion", url: `${DEMO}/culto.avif`, caption: "La congregación durante la alabanza", sort: 1 },
+  { id: "p-culto-2", activity_id: "culto-de-adoracion", url: `${DEMO}/coro.avif`, caption: "El coro juvenil dirigió los cánticos", sort: 2 },
+  { id: "p-culto-3", activity_id: "culto-de-adoracion", url: `${DEMO}/obra.avif`, caption: "Voluntarios que prepararon el café", sort: 3 },
+  { id: "p-bautismo-1", activity_id: "bautismos-en-el-rio", url: `${DEMO}/bautismo.avif`, caption: "Bautismos en el río al amanecer", sort: 1 },
+  { id: "p-bautismo-2", activity_id: "bautismos-en-el-rio", url: `${DEMO}/culto.avif`, caption: "Familias acompañando a los bautizados", sort: 2 },
+  { id: "p-obra-1", activity_id: "campaña-de-alimentos", url: `${DEMO}/obra.avif`, caption: "Voluntarios empacando las canastas", sort: 1 },
+  { id: "p-obra-2", activity_id: "campaña-de-alimentos", url: `${DEMO}/campamento.avif`, caption: "Entrega de alimentos en el barrio", sort: 2 },
+  { id: "p-campamento-1", activity_id: "campamento-de-jovenes", url: `${DEMO}/campamento.avif`, caption: "Fogata y cánticos la última noche", sort: 1 },
+  { id: "p-campamento-2", activity_id: "campamento-de-jovenes", url: `${DEMO}/obra.avif`, caption: "Equipo de cocina del campamento", sort: 2 },
+  { id: "p-coro-1", activity_id: "concierto-de-alabanza", url: `${DEMO}/coro.avif`, caption: "Coro y banda en el escenario", sort: 1 },
+  { id: "p-coro-2", activity_id: "concierto-de-alabanza", url: `${DEMO}/bautismo.avif`, caption: "Coro de niños abriendo el concierto", sort: 2 },
 ];
 
 let schemaReady = false;
@@ -171,15 +174,6 @@ async function ensureSchema(env: Env) {
       ),
     ];
     await db.batch(statements);
-  }
-
-  // One-time migration for sample rows seeded before the images became .jpg
-  const sample = await db.prepare(`SELECT cover_url FROM activities WHERE id = ?`).bind("culto-de-adoracion").first();
-  if (sample && String(sample.cover_url).endsWith(".png")) {
-    await db.batch([
-      db.prepare(`UPDATE activities SET cover_url = REPLACE(cover_url, '.png', '.jpg') WHERE author_sub = 'seed'`).bind(),
-      db.prepare(`UPDATE photos SET url = REPLACE(url, '.png', '.jpg') WHERE id LIKE 'p-%'`).bind(),
-    ]);
   }
 }
 
