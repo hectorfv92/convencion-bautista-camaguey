@@ -2,6 +2,8 @@
 
 Portal de noticias y galería de fotos de las actividades de las iglesias bautistas.
 
+Sitio de vista previa: https://tengo-fotos-tgayp7-preview.freebuff.site
+
 ## Qué incluye
 
 - **Inicio**: portada con actividad destacada, estadísticas y últimas noticias.
@@ -11,12 +13,19 @@ Portal de noticias y galería de fotos de las actividades de las iglesias bautis
 
 ## Tecnología
 
-- Next.js 16 (App Router) + React 19 + Tailwind CSS 4.
+- Next.js 16.4.1 (App Router) + React 19 + Tailwind CSS 4.
 - Cloudflare Workers (Sites): D1 para datos, R2 para las fotos.
 - Inicio de sesión con Freebuff (`@freebuff/auth`).
 - Estilo oscuro tipo galería, en español.
 
 > Nota: `next` está fijado en 16.4.1 porque OpenNext 1.20.12 falla con Next 16.5.
+
+## Fotos de ejemplo
+
+Las cinco fotos de ejemplo (AVIF, 720 px) viven en `public/fotos/` del proyecto en
+Freebuff y se sirven desde el sitio desplegado. En este repositorio los datos de ejemplo
+apuntan a esas URLs públicas. Para usar fotos propias, publícalas desde `/publicar`:
+se guardan en R2 y se sirven por `/api/photos/[id]`.
 
 ## Desarrollo local
 
@@ -47,11 +56,10 @@ lib/
   format.ts                 Formato de fechas en español
 components/
   ActivityCard.tsx          Tarjeta de actividad
-public/fotos/               Fotos de ejemplo
+public/fotos/               Fotos de ejemplo (en el proyecto de Freebuff)
 ```
 
 ## Datos
 
 Al primer acceso se crean las tablas `activities` y `photos` en D1 y se cargan cinco
 actividades de ejemplo. Las fotos nuevas se guardan en R2 y se sirven por `/api/photos/[id]`.
-Para usar tus propias fotos, publícalas desde `/publicar`.
