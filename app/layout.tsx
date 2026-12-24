@@ -35,7 +35,10 @@ export const metadata: Metadata = {
     "artículos cristianos",
     "eventos iglesias Camagüey",
   ],
-  alternates: { canonical: "/" },
+  alternates: {
+    canonical: "/",
+    types: { "application/rss+xml": [{ url: "/feed.xml", title: `${SITE_TITLE} - Artículos` }] },
+  },
   openGraph: {
     type: "website",
     locale: "es_CU",
