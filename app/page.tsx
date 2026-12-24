@@ -14,15 +14,17 @@ import {
 } from "@/components/icons";
 import { formatShortDate } from "@/lib/format";
 import { listArticles, listEvents, listMedia, listSermons } from "@/lib/data";
+import { getSiteSettings, telHref } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [articles, sermons, events, media] = await Promise.all([
+  const [articles, sermons, events, media, settings] = await Promise.all([
     listArticles(3),
     listSermons(),
     listEvents(3),
     listMedia(),
+    getSiteSettings(),
   ]);
 
   const pickMedia = (id: string) => media.find((item) => item.id === id) ?? null;
@@ -41,16 +43,12 @@ export default async function HomePage() {
           <div className="hero-copy">
             <span className="eyebrow">Convención Bautista Camagüey · CBCOr</span>
             <h1>
-              Un distrito de iglesias que proclama <span className="accent">esperanza</span> en Camagüey.
+              {settings.heroTitleBefore} <span className="accent">{settings.heroTitleAccent}</span> {settings.heroTitleAfter}
             </h1>
-            <p className="hero-lead">
-              Proclamamos el evangelio de Jesucristo, formamos discípulos y servimos a nuestra ciudad. Aquí
-              encontrarás artículos, predicaciones, eventos y la memoria visual de lo que Dios está haciendo entre
-              nosotros.
-            </p>
+            <p className="hero-lead">{settings.heroLead}</p>
             <blockquote className="hero-verse">
-              «Esfuérzate y sé valiente; no temas ni desmayes, porque Jehová tu Dios estará contigo.»
-              <cite>Josué 1:9</cite>
+              {settings.heroVerse}
+              <cite>{settings.heroVerseCite}</cite>
             </blockquote>
             <div className="hero-actions">
               <Link href="/predicaciones" className="btn btn-primary btn-lg">
@@ -72,8 +70,8 @@ export default async function HomePage() {
                 <IconCalendar size={18} />
               </span>
               <div>
-                <strong>Domingos 9:00 a. m.</strong>
-                <span>Culto de adoración · Templo Central</span>
+                <strong>{settings.contactSchedule}</strong>
+                <span>{settings.serviceName}</span>
               </div>
             </div>
             <div className="hero-card hero-card-bottom">
@@ -81,8 +79,8 @@ export default async function HomePage() {
                 <IconUsers size={18} />
               </span>
               <div>
-                <strong>Una familia de iglesias</strong>
-                <span>Crecemos y servimos juntos en toda la ciudad</span>
+                <strong>{settings.heroCard2Title}</strong>
+                <span>{settings.heroCard2Text}</span>
               </div>
             </div>
           </div>
@@ -224,11 +222,8 @@ export default async function HomePage() {
         <div className="container contact-grid">
           <div>
             <span className="eyebrow">CONTACTO</span>
-            <h2>Ven a visitarnos</h2>
-            <p className="section-lead">
-              Nos encantará conocerte. Puedes escribirnos o acompañarnos en nuestro culto dominical en el Templo
-              Central.
-            </p>
+            <h2>{settings.contactHeading}</h2>
+            <p className="section-lead">{settings.contactLead}</p>
             <ul className="contact-list">
               <li>
                 <span className="contact-icon">
@@ -236,7 +231,7 @@ export default async function HomePage() {
                 </span>
                 <div>
                   <strong>Ubicación</strong>
-                  <span>Camagüey, Cuba</span>
+                  <span>{settings.contactAddress}</span>
                 </div>
               </li>
               <li>
@@ -245,7 +240,7 @@ export default async function HomePage() {
                 </span>
                 <div>
                   <strong>Horario</strong>
-                  <span>Domingos 9:00 a. m.</span>
+                  <span>{settings.contactSchedule}</span>
                 </div>
               </li>
               <li>
@@ -254,7 +249,7 @@ export default async function HomePage() {
                 </span>
                 <div>
                   <strong>Correo electrónico</strong>
-                  <a href="mailto:info@distritobautista.org">info@distritobautista.org</a>
+                  <a href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a>
                 </div>
               </li>
               <li>
@@ -263,7 +258,7 @@ export default async function HomePage() {
                 </span>
                 <div>
                   <strong>Teléfono</strong>
-                  <a href="tel:+53320000000">+53 32 000 0000</a>
+                  <a href={telHref(settings.contactPhone)}>{settings.contactPhone}</a>
                 </div>
               </li>
             </ul>
@@ -272,12 +267,9 @@ export default async function HomePage() {
           <div className="contact-card">
             <span className="badge badge-soft">TEMPLO CENTRAL</span>
             <h3>Convención Bautista Camagüey (CBCOr)</h3>
-            <p>
-              Somos un distrito de iglesias bautistas al servicio de Camagüey. Si buscas una iglesia, tienes una
-              petición de oración o quieres conocer más, escríbenos.
-            </p>
+            <p>{settings.contactCardText}</p>
             <div className="contact-card-actions">
-              <a href="mailto:info@distritobautista.org" className="btn btn-primary">
+              <a href={`mailto:${settings.contactEmail}`} className="btn btn-primary">
                 <IconMail size={16} /> Escríbenos
               </a>
               <Link href="/nosotros" className="btn btn-outline">
@@ -286,7 +278,9 @@ export default async function HomePage() {
             </div>
             <div className="contact-card-note">
               <IconCalendar size={16} />
-              <span>Domingos 9:00 a. m. · Camagüey, Cuba</span>
+              <span>
+                {settings.contactSchedule} · {settings.contactAddress}
+              </span>
             </div>
           </div>
         </div>
