@@ -1,6 +1,7 @@
 import { currentAuthor, forbiddenCrossOrigin, isSameOrigin } from "@/lib/auth";
-import { isReviewerOrAdmin, setArticleStatus } from "@/lib/data";
+import { getArticle, isReviewerOrAdmin, setArticleStatus } from "@/lib/data";
 import { readJsonBody } from "@/lib/http";
+import { notifyPublished } from "@/lib/notify";
 
 const noStore = { "Cache-Control": "private, no-store" };
 
@@ -23,7 +24,15 @@ export async function POST(request: Request) {
     return Response.json({ error: "Estado no válido." }, { status: 400, headers: noStore });
   }
 
+  const before = await getArticle(id);
   const ok = await setArticleStatus(id, status);
   if (!ok) return Response.json({ error: "No se encontró el artículo." }, { status: 404, headers: noStore });
+
+  // Notify only when the article becomes published (not on every save).
+  const previous = (before?.status || "").trim().toLowerCase();
+  if (status === "published" && previous !== "published") {
+    const article = await getArticle(id);
+    if (article) await notifyPublished(article);
+  }
   return Response.json({ ok: true }, { headers: noStore });
 }

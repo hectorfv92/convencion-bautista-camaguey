@@ -39,6 +39,13 @@ export async function POST(request: Request) {
     await addAuthor(email, name, role);
   }
 
-  await setSessionCookie(email);
+  try {
+    await setSessionCookie(email);
+  } catch {
+    return Response.json(
+      { error: "El servidor no tiene configurado SESSION_SECRET. Avisa al administrador." },
+      { status: 503, headers: noStore },
+    );
+  }
   return Response.json({ ok: true, email }, { headers: noStore });
 }
