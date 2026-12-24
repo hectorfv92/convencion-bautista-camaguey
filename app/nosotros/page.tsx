@@ -1,7 +1,14 @@
 import Link from "next/link";
 import { IconArrowRight, IconBookOpen, IconHeart, IconShield, IconUsers } from "@/components/icons";
 
-export const metadata = { title: "Nosotros" };
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Nosotros",
+  description:
+    "Conoce a la Convención Bautista Camagüey (CBCOr): un distrito de iglesias bautistas comprometidas con el evangelio, la formación de discípulos y el servicio a Camagüey.",
+  path: "/nosotros",
+});
 
 const VALUES = [
   {
@@ -40,7 +47,7 @@ export default function AboutPage() {
           <span className="eyebrow">NOSOTROS</span>
           <h1>Una familia de iglesias bautistas en Camagüey</h1>
           <p>
-            El Distrito Bautista Camagüey (CBCor) reúne a iglesias comprometidas con la predicación del evangelio, la
+            La Convención Bautista Camagüey (CBCOr) reúne a iglesias comprometidas con la predicación del evangelio, la
             formación de discípulos y el servicio a la ciudad.
           </p>
         </div>
@@ -157,7 +164,7 @@ export default function AboutPage() {
         <div className="container">
           <div className="cta-band">
             <div>
-              <span className="eyebrow eyebrow-light">DISTRITO BAUTISTA CAMAGÜEY</span>
+              <span className="eyebrow eyebrow-light">CONVENCIÓN BAUTISTA CAMAGÜEY</span>
               <h2>¿Buscas una iglesia o tienes una petición de oración?</h2>
               <p>Escríbenos y un miembro del equipo se pondrá en contacto contigo.</p>
             </div>

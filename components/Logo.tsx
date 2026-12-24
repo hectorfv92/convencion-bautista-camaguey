@@ -5,7 +5,7 @@ export function Logo({ light = false }: { light?: boolean }) {
     <Link
       href="/"
       className={`brand${light ? " brand-light" : ""}`}
-      aria-label="Distrito Bautista Camagüey, inicio"
+      aria-label="Convención Bautista Camagüey (CBCOr), inicio"
     >
       <span className="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 48 48" width="44" height="44">
@@ -16,8 +16,8 @@ export function Logo({ light = false }: { light?: boolean }) {
         </svg>
       </span>
       <span className="brand-text">
-        <strong>Distrito Bautista</strong>
-        <span>CAMAGÜEY</span>
+        <strong>Convención Bautista</strong>
+        <span>CAMAGÜEY · CBCOr</span>
       </span>
     </Link>
   );

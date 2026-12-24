@@ -69,5 +69,9 @@ export function excerpt(text: string, max = 150): string {
 }
 
 export function isSafeUrl(url: string): boolean {
-  return /^(https?:\/\/|\/(?!\/))/.test(url.trim());
+  const value = (url || "").trim();
+  if (!value || value.length > 600) return false;
+  // Reject whitespace, control characters and backslashes.
+  if (/[\s\\\u0000-\u001f\u007f]/.test(value)) return false;
+  return /^(https?:\/\/|\/(?!\/))/.test(value);
 }
