@@ -24,6 +24,7 @@ Repositorio: https://github.com/hectorfv92/convencion-bautista-camaguey
 - `/panel` Panel de contenido (artículos publicados y eventos)
 - `/autores` Área de autores: Mis artículos, Revisión, Multimedia y Autores (según rol)
 - `/sitemap.xml` y `/robots.txt` generados automáticamente para buscadores.
+- `/feed.xml` canal RSS 2.0 con los últimos 50 artículos publicados. El `<head>` lo anuncia con `<link rel="alternate" type="application/rss+xml">` para que los lectores RSS lo detecten solos.
 
 ## Roles y acceso
 
@@ -31,7 +32,18 @@ Repositorio: https://github.com/hectorfv92/convencion-bautista-camaguey
 - `reviewer`: además revisa y aprueba, rechaza o devuelve a borrador artículos pendientes.
 - `admin`: además gestiona la lista de autores.
 
-La sesión usa una cookie firmada (HMAC-SHA256) con el secreto `SESSION_SECRET`. El correo de acceso se envía con Resend; nunca se devuelve en la respuesta.
+La sesión usa una cookie firmada (HMAC-SHA256) con el secreto `SESSION_SECRET`. No hay secreto de respaldo: si falta `SESSION_SECRET`, la app falla cerrada (no firma ni acepta sesiones y el inicio de sesión responde 503). El correo de acceso se envía con Resend; nunca se devuelve en la respuesta.
+
+### Avisos de nueva publicación
+
+Cuando un artículo pasa a publicado (al aprobarlo o al guardarlo un revisor/admin con estado `published`), se envía un correo de aviso a:
+
+- `ADMIN_EMAIL` / `ADMIN_EMAILS` (administradores)
+- `NOTIFY_EMAIL` (correos extra, separados por coma)
+- Todos los autores con rol `reviewer` o `admin`
+- El autor del artículo
+
+Requiere `RESEND_API_KEY`. Si el correo falla, la publicación no se bloquea. No se envuelve el artículo en la notificación: solo el resumen y el enlace.
 
 Si no se define `ADMIN_EMAIL`, el primer correo que inicia sesión cuando aún no hay autores queda como administrador. En producción conviene definir `ADMIN_EMAIL` y `SESSION_SECRET`.
 
@@ -61,12 +73,13 @@ npx wrangler secret put SESSION_SECRET     # cadena aleatoria larga; firma la co
 npx wrangler secret put RESEND_API_KEY     # clave de https://resend.com
 npx wrangler secret put EMAIL_FROM         # remitente verificado, p. ej. "CBCOr <info@tu-dominio.org>"
 npx wrangler secret put ADMIN_EMAIL        # correos administradores separados por coma
+npx wrangler secret put NOTIFY_EMAIL       # correos extra que reciben avisos de nueva publicación (opcional)
 ```
 
 En `wrangler.jsonc` (`vars`) define la URL pública del sitio para los buscadores:
 
 ```json
-"vars": { "NEXT_PUBLIC_SITE_URL": "https://tu-dominio.org" }
+"vars": { "NEXT_PUBLIC_SITE_URL": "https://tu-domiio.org" }
 ```
 
 Sin `RESEND_API_KEY` el área de autores no puede iniciar sesión (el código no se muestra en pantalla).
@@ -99,4 +112,4 @@ npm install
 npm run dev
 ```
 
-Abre `http://localhost:3000`.
+Abre http://localhost:3000.
