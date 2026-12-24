@@ -1,21 +1,10 @@
-type Env = { RESEND_API_KEY?: string; EMAIL_FROM?: string };
-
-async function getEnv(): Promise<Env> {
-  try {
-    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
-    const { env } = await getCloudflareContext({ async: true });
-    return (env ?? {}) as Env;
-  } catch {
-    return {};
-  }
-}
+import { envValue } from "@/lib/env";
 
 async function sendViaResend(to: string, subject: string, html: string): Promise<boolean> {
-  const env = await getEnv();
-  const apiKey = String(env.RESEND_API_KEY || process.env.RESEND_API_KEY || "").trim();
+  const apiKey = (await envValue("RESEND_API_KEY")).trim();
   if (!apiKey) return false;
 
-  const from = String(env.EMAIL_FROM || process.env.EMAIL_FROM || "CBCOr <onboarding@resend.dev>").trim();
+  const from = ((await envValue("EMAIL_FROM")).trim() || "CBCOr <onboarding@resend.dev>").trim();
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",

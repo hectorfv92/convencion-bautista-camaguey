@@ -1,9 +1,9 @@
-import { getEnv, listAuthors, type Article } from "@/lib/data";
+import { listAuthors, type Article } from "@/lib/data";
 import { sendEmail } from "@/lib/email";
+import { envValue } from "@/lib/env";
 import { excerpt } from "@/lib/format";
+import { EMAIL_PATTERN } from "@/lib/http";
 import { absoluteUrl, SITE_NAME } from "@/lib/seo";
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function escapeHtml(value: string): string {
   return value
@@ -12,17 +12,6 @@ function escapeHtml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-}
-
-async function envValue(name: string): Promise<string> {
-  try {
-    const env = (await getEnv()) as unknown as Record<string, unknown>;
-    const fromEnv = typeof env[name] === "string" ? (env[name] as string) : "";
-    if (fromEnv.trim()) return fromEnv;
-  } catch {
-    // Ignore: fall back to process.env.
-  }
-  return process.env[name] || "";
 }
 
 /**
@@ -36,7 +25,7 @@ export async function notificationRecipients(article: Article): Promise<string[]
     const raw = await envValue(name);
     for (const part of raw.split(/[,;\s]+/)) {
       const email = part.trim().toLowerCase();
-      if (email && EMAIL_RE.test(email)) found.add(email);
+      if (email && EMAIL_PATTERN.test(email)) found.add(email);
     }
   }
   try {
@@ -44,14 +33,14 @@ export async function notificationRecipients(article: Article): Promise<string[]
     for (const author of authors) {
       if (author.role === "admin" || author.role === "reviewer") {
         const email = String(author.email || "").trim().toLowerCase();
-        if (email && EMAIL_RE.test(email)) found.add(email);
+        if (email && EMAIL_PATTERN.test(email)) found.add(email);
       }
     }
   } catch {
     // Ignore: env recipients are still notified.
   }
   const writer = String(article.author_email || "").trim().toLowerCase();
-  if (writer && EMAIL_RE.test(writer)) found.add(writer);
+  if (writer && EMAIL_PATTERN.test(writer)) found.add(writer);
   return [...found];
 }
 

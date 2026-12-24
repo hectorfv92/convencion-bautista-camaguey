@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { getEnv } from "@/lib/data";
+import { envValue } from "@/lib/env";
 
 export const SESSION_COOKIE = "author_session";
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -23,15 +23,13 @@ function fromBase64Url(value: string): Uint8Array | null {
   }
 }
 
+/** True when SESSION_SECRET is configured. The app fails closed when it is missing. */
+export async function sessionConfigured(): Promise<boolean> {
+  return Boolean((await envValue("SESSION_SECRET")).trim());
+}
+
 async function signingKey(): Promise<CryptoKey> {
-  let env: Record<string, unknown> = {};
-  try {
-    env = (await getEnv()) as unknown as Record<string, unknown>;
-  } catch {
-    env = {};
-  }
-  const secret = String(env?.SESSION_SECRET || process.env.SESSION_SECRET || "").trim();
-  // Fail closed: without a configured secret no session can be signed or verified.
+  const secret = (await envValue("SESSION_SECRET")).trim();
   if (!secret) throw new Error("SESSION_SECRET no está configurado.");
   return crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
     "sign",
