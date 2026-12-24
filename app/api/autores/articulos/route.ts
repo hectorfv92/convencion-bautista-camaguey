@@ -3,12 +3,14 @@ import {
   ARTICLE_CATEGORIES,
   createArticle,
   deleteArticle,
+  getArticle,
   getEnv,
   isReviewerOrAdmin,
   listArticlesByAuthor,
   updateArticle,
 } from "@/lib/data";
 import { isSafeUrl, toIsoDate } from "@/lib/format";
+import { notifyPublished } from "@/lib/notify";
 
 const MAX_COVER_BYTES = 8 * 1024 * 1024;
 const COVER_TYPES = new Map([
@@ -136,6 +138,7 @@ export async function POST(request: Request) {
 
   try {
     if (id) {
+      const previous = await getArticle(id);
       const updated = await updateArticle({
         id,
         title,
@@ -153,6 +156,11 @@ export async function POST(request: Request) {
       if (!updated) {
         return Response.json({ error: "No encontramos ese artículo entre los tuyos." }, { status: 404, headers: noStore });
       }
+      const before = (previous?.status || "").trim().toLowerCase();
+      if (status === "published" && before !== "published") {
+        const saved = await getArticle(id);
+        if (saved) await notifyPublished(saved);
+      }
       return Response.json({ ok: true, id }, { headers: noStore });
     }
 
@@ -169,6 +177,10 @@ export async function POST(request: Request) {
       author_email: email,
       status,
     });
+    if (status === "published") {
+      const created = await getArticle(newId);
+      if (created) await notifyPublished(created);
+    }
     return Response.json({ ok: true, id: newId }, { status: 201, headers: noStore });
   } catch {
     return Response.json({ error: "No se pudo guardar el artículo. Intenta de nuevo." }, { status: 500, headers: noStore });
