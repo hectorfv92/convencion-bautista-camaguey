@@ -1,8 +1,14 @@
 import { ArticleCard } from "@/components/ArticleCard";
 import { listArticles } from "@/lib/data";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Artículos" };
+export const metadata = pageMetadata({
+  title: "Artículos",
+  description:
+    "Testimonios, devocionales, misiones y noticias de las iglesias bautistas de Camagüey, Cuba. Artículos de la Convención Bautista Camagüey (CBCOr).",
+  path: "/articulos",
+});
 
 export default async function ArticlesPage() {
   const articles = await listArticles();
@@ -14,7 +20,7 @@ export default async function ArticlesPage() {
           <span className="eyebrow">ARTÍCULOS</span>
           <h1>Historias, noticias y devocionales</h1>
           <p>
-            Testimonios, reflexiones y novedades de las iglesias que forman parte del Distrito Bautista Camagüey.
+            Testimonios, reflexiones y novedades de las iglesias que forman parte de la Convención Bautista Camagüey.
           </p>
         </div>
       </section>

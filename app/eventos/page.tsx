@@ -2,9 +2,15 @@ import Link from "next/link";
 import { EventCard } from "@/components/EventCard";
 import { IconCalendar, IconMail, IconMapPin } from "@/components/icons";
 import { listEvents } from "@/lib/data";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Eventos" };
+export const metadata = pageMetadata({
+  title: "Eventos",
+  description:
+    "Cultos, vigilias, campamentos y conferencias de las iglesias bautistas de Camagüey. Consulta las próximas actividades de CBCOr.",
+  path: "/eventos",
+});
 
 export default async function EventsPage() {
   const events = await listEvents();

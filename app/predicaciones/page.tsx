@@ -1,8 +1,15 @@
 import { SermonCard } from "@/components/SermonCard";
 import { listSermons } from "@/lib/data";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Predicaciones" };
+export const metadata = pageMetadata({
+  title: "Predicaciones",
+  description:
+    "Mensajes y predicaciones de los pastores y líderes de la Convención Bautista Camagüey (CBCOr) para fortalecer tu fe.",
+  path: "/predicaciones",
+});
+
 export default async function SermonsPage() {
   const sermons = await listSermons();
 
