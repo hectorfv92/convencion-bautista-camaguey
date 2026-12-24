@@ -1,4 +1,4 @@
-import { forbiddenCrossOrigin, isSameOrigin, setSessionCookie } from "@/lib/auth";
+import { forbiddenCrossOrigin, isSameOrigin, sessionConfigured, setSessionCookie } from "@/lib/auth";
 import { addAuthor, adminEmails, getAuthor, listAuthors } from "@/lib/data";
 import { checkAccessCode, isAllowedAuthor } from "@/lib/guard";
 import { EMAIL_PATTERN, normalizeEmail, readJsonBody } from "@/lib/http";
@@ -15,6 +15,14 @@ export async function POST(request: Request) {
 
   if (!EMAIL_PATTERN.test(email) || !/^\d{6}$/.test(code)) {
     return Response.json({ error: "Escribe el código de 6 dígitos." }, { status: 400, headers: noStore });
+  }
+
+  // Fail closed before checking the code, so a missing secret does not consume it.
+  if (!(await sessionConfigured())) {
+    return Response.json(
+      { error: "El servidor no tiene configurado SESSION_SECRET. Avisa al administrador." },
+      { status: 503, headers: noStore },
+    );
   }
 
   if (!(await isAllowedAuthor(email))) {
