@@ -1,65 +1,81 @@
-# Tengo Fotos
+# Distrito Bautista Camagüey (CBCor)
 
-Portal de noticias y galería de fotos de las actividades de las iglesias bautistas.
-
-Sitio de vista previa: https://tengo-fotos-tgayp7-preview.freebuff.site
-
-## Qué incluye
-
-- **Inicio**: portada con actividad destacada, estadísticas y últimas noticias.
-- **Galería** (`/galeria`): mosaico de fotos con filtro por categoría (Culto, Jóvenes, Comunidad, Bautismos, Música).
-- **Actividad** (`/actividades/[id]`): nota completa con galería de fotos.
-- **Publicar** (`/publicar`): cualquier miembro con sesión iniciada puede subir una actividad con hasta 12 fotos.
+Portal del Distrito Bautista Camagüey: artículos, predicaciones, eventos, galería multimedia (fotos, vídeos y audios por enlace), buscador y área de autores con revisión.
 
 ## Tecnología
 
-- Next.js 16.4.1 (App Router) + React 19 + Tailwind CSS 4.
-- Cloudflare Workers (Sites): D1 para datos, R2 para las fotos.
-- Inicio de sesión con Freebuff (`@freebuff/auth`).
-- Estilo oscuro tipo galería, en español.
+- Next.js 16 (App Router) + React 19 + Tailwind CSS 4.
+- Cloudflare Workers con `@opennextjs/cloudflare`.
+- Base de datos: **Cloudflare D1** (SQLite gestionado) con el binding `DB`.
+- Almacenamiento opcional en Cloudflare R2 para portadas subidas (binding `FILES`).
+- Correo real para códigos de autor con Resend.
 
-> Nota: `next` está fijado en 16.4.1 porque OpenNext 1.20.12 falla con Next 16.5.
+## Secciones
 
-## Fotos de ejemplo
+- `/` Inicio
+- `/nosotros` Nosotros
+- `/articulos` y `/articulos/[id]` Artículos (solo publicados)
+- `/predicaciones` y `/predicaciones/[id]` Predicaciones
+- `/eventos` Eventos
+- `/galeria` Galería multimedia con filtros y vista previa
+- `/buscar` Buscador global
+- `/panel` Panel de contenido (artículos publicados y eventos)
+- `/autores` Área de autores: Mis artículos, Revisión, Multimedia y Autores (según rol)
 
-Las cinco fotos de ejemplo (AVIF, 720 px) viven en `public/fotos/` del proyecto en
-Freebuff y se sirven desde el sitio desplegado. En este repositorio los datos de ejemplo
-apuntan a esas URLs públicas. Para usar fotos propias, publícalas desde `/publicar`:
-se guardan en R2 y se sirven por `/api/photos/[id]`.
+## Roles
+
+- `author`: crea y edita sus artículos; sus artículos quedan en estado `pending` hasta que un revisor los aprueba.
+- `reviewer`: además revisa y aprueba, rechaza o devuelve a borrador artículos pendientes.
+- `admin`: además gestiona la lista de autores.
+
+El primer correo que inicia sesión (o los correos en `ADMIN_EMAIL`) queda como administrador.
+
+## Base de datos (Cloudflare D1)
+
+1. Inicia sesión en Cloudflare y crea la base de datos:
+
+```sh
+npx wrangler login
+npx wrangler d1 create distrito-bautista-db
+```
+
+2. Copia el `database_id` que devuelve el comando y pégalo en `wrangler.jsonc` (reemplaza `REEMPLAZA_CON_EL_ID_DE_TU_BASE_DE_DATOS`).
+
+3. Aplica el esquema (tablas `articles`, `sermons`, `events`, `media`, `authors`, `author_codes`, `clients`):
+
+```sh
+npm run db:migrate:remote
+```
+
+Al primer acceso, la aplicación carga los datos de ejemplo si las tablas están vacías. El esquema está en `migrations/0001_initial.sql` y también se asegura automáticamente desde `lib/data.ts`.
+
+## Variables y secretos
+
+```sh
+npx wrangler secret put RESEND_API_KEY   # clave de https://resend.com
+npx wrangler secret put EMAIL_FROM       # remitente verificado, p. ej. "Distrito Bautista <info@tu-dominio.org>"
+npx wrangler secret put ADMIN_EMAIL      # correos administradores separados por coma
+```
+
+Sin `RESEND_API_KEY`, el código de acceso se devuelve en la respuesta para pruebas.
+
+Para portadas subidas como archivo (opcional): crea el bucket con `npx wrangler r2 bucket create distrito-bautista-files` y descomenta el bloque `r2_buckets` en `wrangler.jsonc`. Sin R2, usa un enlace de imagen como portada.
+
+## Despliegue en Cloudflare Workers (plan gratis)
+
+```sh
+npm install
+npm run cf:build
+npm run cf:deploy
+```
+
+La configuración está en `wrangler.jsonc` y `open-next.config.ts`. El Worker se llama `distrito-bautista-camaguey`.
 
 ## Desarrollo local
 
 ```sh
 npm install
-npx wrangler dev --config freebuff.wrangler.jsonc --port 8787
+npm run dev
 ```
 
-Abre `http://localhost:8787` para probar la app completa con D1 y R2 locales.
-
-Las variables públicas están en `.env.local` (desarrollo) y `.env.example`.
-En producción las inyecta la plataforma de Sites.
-
-## Estructura
-
-```
-app/
-  page.tsx                  Inicio
-  galeria/page.tsx          Galería con filtros
-  actividades/[id]/page.tsx Detalle de actividad
-  publicar/                 Formulario de publicación (requiere sesión)
-  api/activities/           POST para crear actividad + subir fotos a R2
-  api/photos/[id]/          Sirve las fotos guardadas en R2
-  auth/freebuff/            Rutas de inicio de sesión
-lib/
-  data.ts                   Esquema D1, datos de ejemplo y consultas
-  freebuff.ts               Configuración de autenticación
-  format.ts                 Formato de fechas en español
-components/
-  ActivityCard.tsx          Tarjeta de actividad
-public/fotos/               Fotos de ejemplo (en el proyecto de Freebuff)
-```
-
-## Datos
-
-Al primer acceso se crean las tablas `activities` y `photos` en D1 y se cargan cinco
-actividades de ejemplo. Las fotos nuevas se guardan en R2 y se sirven por `/api/photos/[id]`.
+Abre `http://localhost:3000`.

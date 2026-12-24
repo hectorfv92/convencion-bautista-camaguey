@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "distrito-bautista-camaguey",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "distrito-bautista-camaguey"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "distrito-bautista-db",
+      "database_id": "REEMPLAZA_CON_EL_ID_DE_TU_BASE_DE_DATOS",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Opcional: almacenamiento de portadas subidas como archivo (R2).
+  // Crea el bucket con: npx wrangler r2 bucket create distrito-bautista-files
+  // y descomenta este bloque.
+  // "r2_buckets": [
+  //   { "binding": "FILES", "bucket_name": "distrito-bautista-files" }
+  // ],
+  "observability": { "enabled": true }
+}
