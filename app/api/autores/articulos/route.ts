@@ -1,9 +1,10 @@
-import { cookies } from "next/headers";
+import { currentAuthor, forbiddenCrossOrigin, isSameOrigin } from "@/lib/auth";
 import {
   ARTICLE_CATEGORIES,
   createArticle,
   deleteArticle,
   getEnv,
+  isReviewerOrAdmin,
   listArticlesByAuthor,
   updateArticle,
 } from "@/lib/data";
@@ -17,11 +18,7 @@ const COVER_TYPES = new Map([
   ["image/gif", "gif"],
   ["image/avif", "avif"],
 ]);
-
-async function currentAuthor(): Promise<string> {
-  const store = await cookies();
-  return store.get("author_email")?.value?.trim().toLowerCase() ?? "";
-}
+const VALID_STATUSES = ["published", "pending", "rejected", "draft"];
 
 function clean(value: FormDataEntryValue | null, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -37,6 +34,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) return forbiddenCrossOrigin();
   const email = await currentAuthor();
   if (!email) return Response.json({ error: "Inicia sesión con tu correo." }, { status: 401, headers: noStore });
 
@@ -57,8 +55,11 @@ export async function POST(request: Request) {
   const content = clean(form.get("content"), 12000);
   const galleryText = clean(form.get("gallery"), 4000);
   const coverUrlInput = clean(form.get("cover_url"), 400);
-  const status = clean(form.get("status"), 20);
+  const statusInput = clean(form.get("status"), 20);
 
+  if (id && !/^[a-z0-9-]{4,120}$/.test(id)) {
+    return Response.json({ error: "Artículo no válido." }, { status: 400, headers: noStore });
+  }
   if (title.length < 4) return Response.json({ error: "Escribe un título de al menos 4 caracteres." }, { status: 400, headers: noStore });
   if (!ARTICLE_CATEGORIES.includes(category as (typeof ARTICLE_CATEGORIES)[number])) {
     return Response.json({ error: "Elige una categoría válida." }, { status: 400, headers: noStore });
@@ -74,6 +75,21 @@ export async function POST(request: Request) {
   }
   if (videoUrl && (!isSafeUrl(videoUrl) || videoUrl.startsWith("/"))) {
     return Response.json({ error: "El video debe ser un enlace que empiece con http:// o https://." }, { status: 400, headers: noStore });
+  }
+
+  // Only reviewers and admins can set the publication status.
+  const canReview = await isReviewerOrAdmin(email);
+  let status: string | undefined;
+  if (canReview && statusInput) {
+    if (!VALID_STATUSES.includes(statusInput)) {
+      return Response.json({ error: "Estado no válido." }, { status: 400, headers: noStore });
+    }
+    status = statusInput;
+  } else if (canReview && !statusInput) {
+    status = undefined;
+  } else {
+    // Authors always submit for review; existing status stays as it is on edit.
+    status = id ? undefined : "pending";
   }
 
   const galleryLines = galleryText
@@ -132,7 +148,7 @@ export async function POST(request: Request) {
         cover_url: coverUrl,
         gallery: galleryLines,
         author_email: email,
-        status: status || undefined,
+        status,
       });
       if (!updated) {
         return Response.json({ error: "No encontramos ese artículo entre los tuyos." }, { status: 404, headers: noStore });
@@ -151,7 +167,7 @@ export async function POST(request: Request) {
       cover_url: coverUrl,
       gallery: galleryLines,
       author_email: email,
-      status: status || undefined,
+      status,
     });
     return Response.json({ ok: true, id: newId }, { status: 201, headers: noStore });
   } catch {
@@ -160,6 +176,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  if (!isSameOrigin(request)) return forbiddenCrossOrigin();
   const email = await currentAuthor();
   if (!email) return Response.json({ error: "Inicia sesión con tu correo." }, { status: 401, headers: noStore });
 
