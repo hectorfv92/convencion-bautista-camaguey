@@ -3,14 +3,12 @@ import { getEnv } from "@/lib/data";
 
 export const SESSION_COOKIE = "author_session";
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-// Only used when SESSION_SECRET is not configured (local development).
-const FALLBACK_SECRET = "cbcor-local-development-secret";
 const encoder = new TextEncoder();
 
 function toBase64Url(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
 function fromBase64Url(value: string): Uint8Array | null {
@@ -32,7 +30,9 @@ async function signingKey(): Promise<CryptoKey> {
   } catch {
     env = {};
   }
-  const secret = String(env?.SESSION_SECRET || process.env.SESSION_SECRET || "").trim() || FALLBACK_SECRET;
+  const secret = String(env?.SESSION_SECRET || process.env.SESSION_SECRET || "").trim();
+  // Fail closed: without a configured secret no session can be signed or verified.
+  if (!secret) throw new Error("SESSION_SECRET no está configurado.");
   return crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
     "sign",
     "verify",
@@ -54,8 +54,8 @@ export async function verifySession(token: string | undefined | null): Promise<s
   if (!body || !sig) return "";
   const sigBytes = fromBase64Url(sig);
   if (!sigBytes) return "";
-  const key = await signingKey();
   try {
+    const key = await signingKey();
     const valid = await crypto.subtle.verify("HMAC", key, sigBytes as unknown as BufferSource, encoder.encode(body));
     if (!valid) return "";
   } catch {
