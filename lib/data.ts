@@ -283,6 +283,8 @@ const SEED_EVENTS: EventItem[] = [
   },
 ];
 
+const AUDIO_URL = "https://himnosdegracia.com/wp-content/uploads/2020/07/Grande-es-Tu-fidelidad.mp3";
+
 const SEED_MEDIA: Omit<MediaItem, "author_email">[] = [
   {
     id: "conferencia-distrital-2026",
@@ -310,7 +312,7 @@ const SEED_MEDIA: Omit<MediaItem, "author_email">[] = [
     title: "Himno: Grande es tu fidelidad",
     description: "Cantado por el coro distrital en la vigilia de gratitud.",
     date: "2026-11-29",
-    url: "/media/himno.wav",
+    url: AUDIO_URL,
     thumb_url: "",
     duration: 30,
   },
@@ -320,7 +322,7 @@ const SEED_MEDIA: Omit<MediaItem, "author_email">[] = [
     title: "Oración por Camagüey",
     description: "Un tiempo de intercesión por nuestra ciudad, sus familias y sus jóvenes.",
     date: "2026-12-01",
-    url: "/media/himno.wav",
+    url: AUDIO_URL,
     thumb_url: "",
     duration: 30,
   },
