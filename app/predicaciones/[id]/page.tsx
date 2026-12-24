@@ -1,0 +1,104 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { IconChevronLeft, IconClock, IconPlay, IconUser } from "@/components/icons";
+import { getSermon } from "@/lib/data";
+import { formatLongDate } from "@/lib/format";
+import { isDirectVideo, youtubeEmbed } from "@/lib/video";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const sermon = await getSermon(id);
+  return { title: sermon?.title ?? "Predicación", description: sermon?.description };
+}
+
+export default async function SermonPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const sermon = await getSermon(id);
+  if (!sermon) notFound();
+
+  const embed = sermon.video_url ? youtubeEmbed(sermon.video_url) : null;
+  const direct = sermon.video_url && !embed && isDirectVideo(sermon.video_url) ? sermon.video_url : "";
+
+  return (
+    <main>
+      <section className="sermon-detail-head">
+        <div className="container">
+          <Link href="/predicaciones" className="back-link">
+            <IconChevronLeft size={16} /> Volver a predicaciones
+          </Link>
+          <span className="badge badge-soft">SERIE: {sermon.series}</span>
+          <h1>{sermon.title}</h1>
+          <div className="article-meta">
+            <span>
+              <IconUser size={15} /> {sermon.author}
+            </span>
+            <span className="meta-dot" />
+            <span>{formatLongDate(sermon.date)}</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="container sermon-layout">
+        <div className="sermon-player">
+          {embed ? (
+            <div className="video-frame">
+              <iframe
+                src={embed}
+                title={sermon.title}
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          ) : direct ? (
+            // eslint-disable-next-line jsx-a11y/media-has-caption
+            <video className="inline-video" src={direct} poster={sermon.thumb_url || undefined} controls preload="metadata" />
+          ) : (
+            <div className="video-placeholder">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={sermon.thumb_url || "/fotos/esperanza.webp"} alt={sermon.title} />
+              <div className="video-placeholder-overlay">
+                <span className="play-btn">
+                  <IconPlay size={24} />
+                </span>
+                <p>La grabación de este mensaje se publicará pronto.</p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <aside className="aside-card">
+          <span className="eyebrow">SOBRE ESTE MENSAJE</span>
+          <h3>{sermon.title}</h3>
+          <p>{sermon.description}</p>
+          <dl className="sermon-facts">
+            <div>
+              <dt>Serie</dt>
+              <dd>{sermon.series}</dd>
+            </div>
+            <div>
+              <dt>Autor</dt>
+              <dd>{sermon.author}</dd>
+            </div>
+            <div>
+              <dt>Fecha</dt>
+              <dd>{formatLongDate(sermon.date)}</dd>
+            </div>
+            <div>
+              <dt>
+                <IconClock size={14} /> Estado
+              </dt>
+              <dd>{embed || direct ? "Disponible para ver" : "Próximamente"}</dd>
+            </div>
+          </dl>
+          <Link href="/predicaciones" className="btn btn-outline btn-sm" style={{ width: "100%" }}>
+            Ver todas las predicaciones
+          </Link>
+        </aside>
+      </section>
+    </main>
+  );
+}

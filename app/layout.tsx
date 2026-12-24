@@ -1,67 +1,27 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import "./globals.css";
-import { freebuff } from "@/lib/freebuff";
-import { SignInWithFreebuff, SignOutButton } from "@freebuff/auth/react";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
-  title: "Tengo Fotos · Actividades de las iglesias bautistas",
+  title: {
+    default: "Distrito Bautista Camagüey | CBCor",
+    template: "%s | Distrito Bautista Camagüey",
+  },
   description:
-    "Noticias y galería de fotos de las actividades de nuestras iglesias bautistas: cultos, bautismos, jóvenes, música y servicio a la comunidad.",
+    "Un distrito de iglesias bautistas comprometidas con la predicación del evangelio, la formación de discípulos y el servicio a la ciudad de Camagüey.",
 };
 
-export const dynamic = "force-dynamic";
-
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const user = await freebuff.getUser();
-  const label = user?.name ?? user?.email ?? "Miembro";
-
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
       <body>
-        <header className="site-header">
-          <div className="container header-inner">
-            <Link href="/" className="brand" aria-label="Tengo Fotos, inicio">
-              <span className="brand-mark">TF</span>
-              <span className="brand-name">Tengo Fotos</span>
-            </Link>
-            <nav className="nav" aria-label="Navegación principal">
-              <Link href="/">Inicio</Link>
-              <Link href="/galeria">Galería</Link>
-              <Link href="/publicar">Publicar</Link>
-            </nav>
-            <div className="header-user">
-              {user ? (
-                <>
-                  <span className="user-chip">
-                    <span className="avatar">{label.slice(0, 1).toUpperCase()}</span>
-                    <span className="user-name">{label}</span>
-                  </span>
-                  <SignOutButton className="link-btn" returnTo="/">
-                    Salir
-                  </SignOutButton>
-                </>
-              ) : (
-                <SignInWithFreebuff returnTo="/publicar" className="btn btn-small btn-ghost">
-                  Entrar
-                </SignInWithFreebuff>
-              )}
-            </div>
-          </div>
-        </header>
-
-        {children}
-
-        <footer className="site-footer">
-          <div className="container footer-inner">
-            <span>© 2026 Tengo Fotos · Actividades de las iglesias bautistas</span>
-            <div className="footer-links">
-              <Link href="/">Inicio</Link>
-              <Link href="/galeria">Galería</Link>
-              <Link href="/publicar">Publicar</Link>
-            </div>
-          </div>
-        </footer>
+        <a href="#contenido" className="skip-link">
+          Saltar al contenido
+        </a>
+        <SiteHeader />
+        <div id="contenido">{children}</div>
+        <SiteFooter />
       </body>
     </html>
   );
