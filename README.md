@@ -22,6 +22,7 @@ Repositorio: https://github.com/hectorfv92/convencion-bautista-camaguey
 - `/galeria` Galería multimedia con filtros y vista previa
 - `/buscar` Buscador global (no indexado)
 - `/panel` Panel de contenido (artículos publicados y eventos)
+- `/panel/ajustes` Ajustes del sitio (solo administradores): contacto, textos del sitio, eventos y predicaciones
 - `/autores` Área de autores: Mis artículos, Revisión, Multimedia y Autores (según rol)
 - `/sitemap.xml` y `/robots.txt` generados automáticamente para buscadores.
 - `/feed.xml` canal RSS 2.0 con los últimos 50 artículos publicados. El `<head>` lo anuncia con `<link rel="alternate" type="application/rss+xml">` para que los lectores RSS lo detecten solos.
@@ -32,7 +33,17 @@ Repositorio: https://github.com/hectorfv92/convencion-bautista-camaguey
 - `reviewer`: además revisa y aprueba, rechaza o devuelve a borrador artículos pendientes.
 - `admin`: además gestiona la lista de autores.
 
-La sesión usa una cookie firmada (HMAC-SHA256) con el secreto `SESSION_SECRET`. No hay secreto de respaldo: si falta `SESSION_SECRET`, la app falla cerrada (no firma ni acepta sesiones y el inicio de sesión responde 503). El correo de acceso se envía con Resend; nunca se devuelve en la respuesta.
+La sesión usa una cookie firmada (HMAC-SHA256) con el secreto `SESSION_SECRET`. No hay secreto de respaldo: si falta `SESSION_SECRET`, la app falla cerrada (no firma ni acepta sesiones y el inicio de sesión responde 503 sin gastar el código). El correo de acceso se envía con Resend; nunca se devuelve en la respuesta.
+
+### Ajustes del sitio y contenido editable
+
+Un administrador puede entrar en `/panel/ajustes` (con su sesión iniciada) para cambiar:
+
+- Datos de contacto: correo, teléfono, ubicación, horario y redes sociales. Se usan en el pie, en la página de inicio, en eventos y en los datos estructurados.
+- Textos de inicio, nosotros y pie de página.
+- Eventos y predicaciones de ejemplo (crear, editar y eliminar).
+
+Los ajustes se guardan en la tabla `site_settings` de D1 (`migrations/0003_settings.sql`); si no hay cambios guardados se usan los valores de ejemplo.
 
 ### Avisos de nueva publicación
 
@@ -58,7 +69,7 @@ npx wrangler d1 create distrito-bautista-db
 
 2. Copia el `database_id` que devuelve el comando y pégalo en `wrangler.jsonc` (reemplaza `REEMPLAZA_CON_EL_ID_DE_TU_BASE_DE_DATOS`).
 
-3. Aplica las migraciones (`migrations/0001_initial.sql` y `migrations/0002_security.sql`):
+3. Aplica las migraciones (`migrations/0001_initial.sql`, `0002_security.sql` y `0003_settings.sql`):
 
 ```sh
 npm run db:migrate:remote
@@ -95,6 +106,10 @@ npm run cf:deploy
 ```
 
 La configuración está en `wrangler.jsonc` y `open-next.config.ts`. El Worker se llama `distrito-bautista-camaguey`.
+
+## Banner fijo de las iglesias
+
+Todas las páginas muestran arriba un banner fijo con las tres iglesias principales: 1ra de Céspedes, 1ra de Camagüey y 1ra de Vertientes. Las imágenes son ilustraciones SVG dibujadas a código (`components/ChurchArt.tsx`) a partir de datos investigados de cada iglesia: el templo de madera con dos torres de Céspedes, la fachada de piedra de la I Iglesia Bautista de Camagüey (General Gómez #451, dedicada en 1904) y el templo bautista de Vertientes.
 
 ## Seguridad
 
