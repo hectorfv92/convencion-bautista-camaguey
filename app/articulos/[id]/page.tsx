@@ -5,25 +5,70 @@ import { IconChevronLeft, IconVideo } from "@/components/icons";
 import { getArticle, listArticles } from "@/lib/data";
 import { excerpt, formatLongDate, isSafeUrl } from "@/lib/format";
 import { isDirectVideo, youtubeEmbed } from "@/lib/video";
+import { SITE_NAME, absoluteUrl, jsonLd, pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const article = await getArticle(id);
-  return { title: article?.title ?? "Artículo", description: article ? excerpt(article.summary, 160) : undefined };
+  if (!article || (article.status || "published").trim().toLowerCase() !== "published") {
+    return { title: "Artículo no encontrado", robots: { index: false, follow: true } };
+  }
+  return {
+    ...pageMetadata({
+      title: article.title,
+      description: excerpt(article.summary || article.content, 160),
+      path: `/articulos/${article.id}`,
+      image: article.cover_url || "/fotos/esperanza.webp",
+      type: "article",
+    }),
+    keywords: [article.category, article.author, SITE_NAME, "CBCOr", "Camagüey"].filter(Boolean),
+  };
 }
 
 export default async function ArticlePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const article = await getArticle(id);
-  if (!article) notFound();
+  // Only published articles are public. Pending, rejected and draft stay private.
+  if (!article || (article.status || "published").trim().toLowerCase() !== "published") notFound();
 
   const others = (await listArticles(5)).filter((item) => item.id !== article.id).slice(0, 4);
   const paragraphs = article.content.split(/\n\s*\n/).filter((p) => p.trim());
   const safeVideo = article.video_url && isSafeUrl(article.video_url) ? article.video_url.trim() : "";
   const embed = safeVideo ? youtubeEmbed(safeVideo) : null;
   const direct = safeVideo && !embed && isDirectVideo(safeVideo) ? safeVideo : "";
+  const cover = article.cover_url && isSafeUrl(article.cover_url) ? article.cover_url : "/fotos/esperanza.webp";
+  const pageUrl = absoluteUrl(`/articulos/${article.id}`);
+
+  const articleLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: article.title,
+    description: excerpt(article.summary || article.content, 200),
+    image: [absoluteUrl(cover)],
+    datePublished: article.published_date || undefined,
+    dateModified: article.published_date || undefined,
+    inLanguage: "es-CU",
+    articleSection: article.category || undefined,
+    author: { "@type": "Person", name: article.author || SITE_NAME },
+    publisher: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      logo: { "@type": "ImageObject", url: absoluteUrl("/icon.svg") },
+    },
+    mainEntityOfPage: { "@type": "WebPage", "@id": pageUrl },
+  };
+
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Inicio", item: absoluteUrl("/") },
+      { "@type": "ListItem", position: 2, name: "Artículos", item: absoluteUrl("/articulos") },
+      { "@type": "ListItem", position: 3, name: article.title, item: pageUrl },
+    ],
+  };
 
   return (
     <main>
@@ -37,7 +82,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
           <div className="article-meta">
             <span>{article.author}</span>
             <span className="meta-dot" />
-            <span>{formatLongDate(article.published_date)}</span>
+            <time dateTime={article.published_date}>{formatLongDate(article.published_date)}</time>
           </div>
         </div>
       </section>
@@ -46,7 +91,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
         <article className="article-main">
           <figure className="article-cover">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={article.cover_url || "/fotos/esperanza.webp"} alt={article.title} />
+            <img src={cover} alt={article.title} />
           </figure>
 
           <div className="prose">
@@ -72,7 +117,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
             <video className="inline-video" src={direct} controls preload="metadata" />
           )}
           {safeVideo && !embed && !direct && (
-            <a href={safeVideo} target="_blank" rel="noreferrer" className="btn btn-outline">
+            <a href={safeVideo} target="_blank" rel="noopener noreferrer" className="btn btn-outline">
               <IconVideo size={16} /> Ver video del artículo
             </a>
           )}
@@ -81,12 +126,14 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
             <section className="article-gallery">
               <h2>Galería de fotos</h2>
               <div className="photo-grid">
-                {article.gallery.map((src, index) => (
-                  <figure key={`${src}-${index}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt={`${article.title} · foto ${index + 1}`} loading="lazy" />
-                  </figure>
-                ))}
+                {article.gallery
+                  .filter((src) => isSafeUrl(src))
+                  .map((src, index) => (
+                    <figure key={`${src}-${index}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={src} alt={`${article.title} · foto ${index + 1}`} loading="lazy" />
+                    </figure>
+                  ))}
               </div>
             </section>
           )}
@@ -98,7 +145,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
               {article.author.slice(0, 1).toUpperCase()}
             </span>
             <h3>{article.author}</h3>
-            <p>Artículo publicado en el portal del Distrito Bautista Camagüey.</p>
+            <p>Artículo publicado en el portal de la Convención Bautista Camagüey (CBCOr).</p>
             <Link href="/autores" className="btn btn-outline btn-sm">
               Escribir un artículo
             </Link>
@@ -121,6 +168,9 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
           )}
         </aside>
       </div>
+
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(articleLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbLd) }} />
     </main>
   );
 }
