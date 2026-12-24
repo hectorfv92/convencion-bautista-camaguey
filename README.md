@@ -79,7 +79,7 @@ npx wrangler secret put NOTIFY_EMAIL       # correos extra que reciben avisos de
 En `wrangler.jsonc` (`vars`) define la URL pública del sitio para los buscadores:
 
 ```json
-"vars": { "NEXT_PUBLIC_SITE_URL": "https://tu-domiio.org" }
+"vars": { "NEXT_PUBLIC_SITE_URL": "https://tu-dominio.org" }
 ```
 
 Sin `RESEND_API_KEY` el área de autores no puede iniciar sesión (el código no se muestra en pantalla).
