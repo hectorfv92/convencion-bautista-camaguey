@@ -39,7 +39,7 @@ export default async function HomePage() {
       <section className="hero">
         <div className="container hero-grid">
           <div className="hero-copy">
-            <span className="eyebrow">Distrito Bautista Camagüey · CBCor</span>
+            <span className="eyebrow">Convención Bautista Camagüey · CBCOr</span>
             <h1>
               Un distrito de iglesias que proclama <span className="accent">esperanza</span> en Camagüey.
             </h1>
@@ -271,7 +271,7 @@ export default async function HomePage() {
 
           <div className="contact-card">
             <span className="badge badge-soft">TEMPLO CENTRAL</span>
-            <h3>Distrito Bautista Camagüey</h3>
+            <h3>Convención Bautista Camagüey (CBCOr)</h3>
             <p>
               Somos un distrito de iglesias bautistas al servicio de Camagüey. Si buscas una iglesia, tienes una
               petición de oración o quieres conocer más, escríbenos.
