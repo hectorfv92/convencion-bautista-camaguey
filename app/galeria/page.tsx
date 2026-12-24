@@ -1,70 +1,36 @@
-import Link from "next/link";
-import { CATEGORIES, listPhotos } from "@/lib/data";
-import { formatDate } from "@/lib/format";
+import { MediaGallery } from "@/components/MediaGallery";
+import { listMedia, type MediaType } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Galería" };
+
+type Filter = "todos" | MediaType;
 
 export default async function GalleryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cat?: string }>;
+  searchParams: Promise<{ tipo?: string; ver?: string }>;
 }) {
   const params = await searchParams;
-  const active = CATEGORIES.includes((params.cat ?? "") as (typeof CATEGORIES)[number]) ? params.cat! : "";
-  const photos = await listPhotos(active || undefined);
-
-  const filters: { label: string; value: string }[] = [
-    { label: "Todas", value: "" },
-    ...CATEGORIES.map((c) => ({ label: c, value: c })),
-  ];
+  const tipo: Filter =
+    params.tipo === "foto" || params.tipo === "video" || params.tipo === "audio" ? params.tipo : "todos";
+  const items = await listMedia();
+  const focusId = typeof params.ver === "string" ? params.ver.slice(0, 80) : undefined;
 
   return (
     <main>
-      <section className="page-head">
+      <section className="page-head page-head-center">
         <div className="container">
-          <span className="eyebrow">Galería</span>
-          <h1>Todo lo que hemos vivido</h1>
+          <span className="eyebrow">ARCHIVO MULTIMEDIA</span>
+          <h1>Fotos, videos y audios de la vida de la iglesia.</h1>
           <p>
-            Un mosaico de fotos de nuestras iglesias. Filtra por tipo de actividad y toca una foto para leer la
-            noticia completa.
+            Filtra por tipo de medio para encontrar lo que buscas. Toca una foto o un video para verlo en grande.
           </p>
         </div>
       </section>
 
-      <section className="container" style={{ paddingBottom: 64 }}>
-        <div className="filter-row" style={{ marginBottom: 30 }}>
-          {filters.map((f) => (
-            <Link
-              key={f.value || "todas"}
-              href={f.value ? `/galeria?cat=${encodeURIComponent(f.value)}` : "/galeria"}
-              className={`pill${active === f.value ? " active" : ""}`}
-            >
-              {f.label}
-            </Link>
-          ))}
-        </div>
-
-        {photos.length === 0 ? (
-          <div className="empty">
-            <strong>No hay fotos en esta categoría</strong>
-            <p>Prueba con otra categoría o vuelve a ver todas las fotos.</p>
-          </div>
-        ) : (
-          <div className="masonry">
-            {photos.map((photo) => (
-              <Link key={photo.id} href={`/actividades/${photo.activity_id}`} className="tile">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photo.url} alt={photo.caption || photo.title || "Foto de actividad"} loading="lazy" />
-                <span className="tile-caption">
-                  <strong>{photo.title}</strong>
-                  <span>
-                    {photo.category} · {photo.church} · {formatDate(photo.event_date ?? "")}
-                  </span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
+      <section className="container section-list">
+        <MediaGallery items={items} initialType={tipo} focusId={focusId} />
       </section>
     </main>
   );
