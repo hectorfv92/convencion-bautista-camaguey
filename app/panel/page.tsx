@@ -21,6 +21,14 @@ export default async function PanelPage() {
             <h1>Artículos publicados y eventos</h1>
             <p>Vista general del contenido visible en el portal.</p>
           </div>
+          <div className="panel-actions">
+            <Link href="/panel/ajustes" className="btn btn-primary btn-sm">
+              Ajustes del sitio
+            </Link>
+            <Link href="/autores" className="btn btn-outline btn-sm">
+              Área de autores
+            </Link>
+          </div>
         </div>
 
         <div className="admin-card" style={{ marginBottom: "2rem" }}>

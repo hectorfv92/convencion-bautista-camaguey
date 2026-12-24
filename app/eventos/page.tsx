@@ -2,6 +2,7 @@ import Link from "next/link";
 import { EventCard } from "@/components/EventCard";
 import { IconCalendar, IconMail, IconMapPin } from "@/components/icons";
 import { listEvents } from "@/lib/data";
+import { getSiteSettings } from "@/lib/settings";
 import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export const metadata = pageMetadata({
 });
 
 export default async function EventsPage() {
-  const events = await listEvents();
+  const [events, settings] = await Promise.all([listEvents(), getSiteSettings()]);
 
   return (
     <main>
@@ -44,18 +45,17 @@ export default async function EventsPage() {
           <span className="eyebrow">VISÍTANOS</span>
           <h3>Un lugar para todos</h3>
           <p>
-            Nuestro culto dominical se reúne cada semana en el Templo Central. No necesitas invitación: ven como
-            estás.
+            {settings.serviceName}. No necesitas invitación: ven como estás.
           </p>
           <ul className="aside-info">
             <li>
-              <IconCalendar size={16} /> Domingos 9:00 a. m.
+              <IconCalendar size={16} /> {settings.contactSchedule}
             </li>
             <li>
-              <IconMapPin size={16} /> Camagüey, Cuba
+              <IconMapPin size={16} /> {settings.contactAddress}
             </li>
             <li>
-              <IconMail size={16} /> info@distritobautista.org
+              <IconMail size={16} /> <a href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a>
             </li>
           </ul>
           <Link href="/#contacto" className="btn btn-outline btn-sm" style={{ width: "100%" }}>
