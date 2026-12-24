@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./banner.css";
+import { ChurchBanner } from "@/components/ChurchBanner";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { getSiteSettings } from "@/lib/settings";
 import {
   DEFAULT_IMAGE,
   SITE_DESCRIPTION,
@@ -75,49 +78,54 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-const organizationLd = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Organization",
-      "@id": `${siteUrl()}/#organization`,
-      name: SITE_NAME,
-      alternateName: SITE_SHORT_NAME,
-      url: siteUrl(),
-      logo: absoluteUrl("/icon.svg"),
-      email: "info@distritobautista.org",
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: "Camagüey",
-        addressCountry: "CU",
-      },
-    },
-    {
-      "@type": "WebSite",
-      "@id": `${siteUrl()}/#website`,
-      url: siteUrl(),
-      name: SITE_TITLE,
-      inLanguage: "es-CU",
-      publisher: { "@id": `${siteUrl()}/#organization` },
-      potentialAction: {
-        "@type": "SearchAction",
-        target: `${siteUrl()}/buscar?q={search_term_string}`,
-        "query-input": "required name=search_term_string",
-      },
-    },
-  ],
-};
+// Settings and contact data are read on every request so edits show up at once.
+export const dynamic = "force-dynamic";
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const settings = await getSiteSettings();
+  const organizationLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${siteUrl()}/#organization`,
+        name: SITE_NAME,
+        alternateName: SITE_SHORT_NAME,
+        url: siteUrl(),
+        logo: absoluteUrl("/icon.svg"),
+        email: settings.contactEmail,
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: settings.contactAddress,
+          addressCountry: "CU",
+        },
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl()}/#website`,
+        url: siteUrl(),
+        name: SITE_TITLE,
+        inLanguage: "es-CU",
+        publisher: { "@id": `${siteUrl()}/#organization` },
+        potentialAction: {
+          "@type": "SearchAction",
+          target: `${siteUrl()}/buscar?q={search_term_string}`,
+          "query-input": "required name=search_term_string",
+        },
+      },
+    ],
+  };
+
   return (
     <html lang="es-CU">
       <body>
         <a href="#contenido" className="skip-link">
           Saltar al contenido
         </a>
+        <ChurchBanner />
         <SiteHeader />
         <div id="contenido">{children}</div>
-        <SiteFooter />
+        <SiteFooter settings={settings} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(organizationLd) }} />
       </body>
     </html>

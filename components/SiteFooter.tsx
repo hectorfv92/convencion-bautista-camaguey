@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { telHref, type SiteSettings } from "@/lib/settings";
 import { Logo } from "./Logo";
 import { IconFacebook, IconInstagram, IconMail, IconPhone, IconYoutube } from "./icons";
 
@@ -11,28 +12,29 @@ const EXPLORE = [
   { href: "/#contacto", label: "Contacto" },
 ];
 
-export function SiteFooter() {
+export function SiteFooter({ settings }: { settings: SiteSettings }) {
+  const socials = [
+    { href: settings.facebookUrl, label: "Facebook", Icon: IconFacebook },
+    { href: settings.youtubeUrl, label: "YouTube", Icon: IconYoutube },
+    { href: settings.instagramUrl, label: "Instagram", Icon: IconInstagram },
+  ].filter((item) => item.href.trim());
+
   return (
     <footer className="site-footer">
       <div className="container">
         <div className="footer-grid">
           <div className="footer-brand">
             <Logo light />
-            <p>
-              Un distrito de iglesias bautistas comprometidas con la predicación del evangelio, la formación de
-              discípulos y el servicio a la ciudad de Camagüey.
-            </p>
-            <div className="footer-social" aria-label="Redes sociales">
-              <a href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="Facebook">
-                <IconFacebook size={18} />
-              </a>
-              <a href="https://youtube.com" target="_blank" rel="noreferrer" aria-label="YouTube">
-                <IconYoutube size={18} />
-              </a>
-              <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram">
-                <IconInstagram size={18} />
-              </a>
-            </div>
+            <p>{settings.footerText}</p>
+            {socials.length > 0 && (
+              <div className="footer-social" aria-label="Redes sociales">
+                {socials.map(({ href, label, Icon }) => (
+                  <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label}>
+                    <Icon size={18} />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="footer-col">
@@ -49,15 +51,15 @@ export function SiteFooter() {
           <div className="footer-col">
             <h3 className="footer-title">VISÍTANOS</h3>
             <ul className="footer-list footer-contact">
-              <li>Camagüey, Cuba</li>
-              <li>Domingos 9:00 a. m.</li>
+              <li>{settings.contactAddress}</li>
+              <li>{settings.contactSchedule}</li>
               <li>
                 <IconMail size={16} />
-                <a href="mailto:info@distritobautista.org">info@distritobautista.org</a>
+                <a href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a>
               </li>
               <li>
                 <IconPhone size={16} />
-                <a href="tel:+53320000000">+53 32 000 0000</a>
+                <a href={telHref(settings.contactPhone)}>{settings.contactPhone}</a>
               </li>
             </ul>
           </div>
