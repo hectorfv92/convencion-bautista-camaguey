@@ -1,8 +1,15 @@
 import { listArticles, listEvents } from "@/lib/data";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Panel de contenido" };
+export const metadata = pageMetadata({
+  title: "Panel de contenido",
+  description: "Panel de contenido de la Convención Bautista Camagüey (CBCOr).",
+  path: "/panel",
+  noIndex: true,
+});
+
 export default async function PanelPage() {
   const [articles, events] = await Promise.all([listArticles(), listEvents()]);
   return (

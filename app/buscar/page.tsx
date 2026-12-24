@@ -2,9 +2,15 @@ import Link from "next/link";
 import { IconArrowRight, IconSearch } from "@/components/icons";
 import { searchAll } from "@/lib/data";
 import { formatShortDate } from "@/lib/format";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Buscar" };
+export const metadata = pageMetadata({
+  title: "Buscar",
+  description: "Busca artículos, predicaciones, eventos y multimedia en el portal de la Convención Bautista Camagüey (CBCOr).",
+  path: "/buscar",
+  noIndex: true,
+});
 
 const SUGGESTIONS = ["misiones", "oración", "jóvenes", "esperanza", "testimonio"];
 

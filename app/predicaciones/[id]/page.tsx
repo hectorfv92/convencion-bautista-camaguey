@@ -5,13 +5,21 @@ import { IconChevronLeft, IconClock, IconPlay, IconUser } from "@/components/ico
 import { getSermon } from "@/lib/data";
 import { formatLongDate } from "@/lib/format";
 import { isDirectVideo, youtubeEmbed } from "@/lib/video";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const sermon = await getSermon(id);
-  return { title: sermon?.title ?? "Predicación", description: sermon?.description };
+  if (!sermon) return { title: "Predicación no encontrada", robots: { index: false, follow: true } };
+  return pageMetadata({
+    title: sermon.title,
+    description: sermon.description,
+    path: `/predicaciones/${sermon.id}`,
+    image: sermon.thumb_url || "/fotos/esperanza.webp",
+    type: "article",
+  });
 }
 
 export default async function SermonPage({ params }: { params: Promise<{ id: string }> }) {

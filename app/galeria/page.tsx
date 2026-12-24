@@ -1,8 +1,14 @@
 import { MediaGallery } from "@/components/MediaGallery";
 import { listMedia, type MediaType } from "@/lib/data";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Galería" };
+export const metadata = pageMetadata({
+  title: "Galería",
+  description:
+    "Fotos, videos y audios de la vida de las iglesias de la Convención Bautista Camagüey (CBCOr): cultos, bautismos, campamentos y misiones.",
+  path: "/galeria",
+});
 
 type Filter = "todos" | MediaType;
 
