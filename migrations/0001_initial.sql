@@ -1,4 +1,4 @@
--- Distrito Bautista Camagüey (CBCor) - esquema para Cloudflare D1.
+-- Convención Bautista Camagüey (CBCOr) - esquema para Cloudflare D1.
 -- Aplícalo con: npx wrangler d1 migrations apply DB --remote
 
 CREATE TABLE IF NOT EXISTS articles (

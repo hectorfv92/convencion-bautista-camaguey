@@ -28,5 +28,7 @@
   // "r2_buckets": [
   //   { "binding": "FILES", "bucket_name": "distrito-bautista-files" }
   // ],
+  // URL pública del sitio (metadatos, sitemap, robots.txt). Cámbiala por tu dominio real.
+  // "vars": { "NEXT_PUBLIC_SITE_URL": "https://tu-dominio.org" },
   "observability": { "enabled": true }
 }
