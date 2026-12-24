@@ -64,7 +64,7 @@ export function SiteFooter() {
         </div>
 
         <div className="footer-bottom">
-          <span>© 2026 Distrito Bautista Camagüey. Todos los derechos reservados.</span>
+          <span>© 2026 Convención Bautista Camagüey (CBCOr). Todos los derechos reservados.</span>
           <div className="footer-bottom-links">
             <Link href="/autores">Área de autores</Link>
             <Link href="/panel">Panel de contenido</Link>
