@@ -1,13 +1,7 @@
-import { cookies } from "next/headers";
+import { clearSessionCookie, forbiddenCrossOrigin, isSameOrigin } from "@/lib/auth";
 
-export async function POST() {
-  const store = await cookies();
-  store.set("author_email", "", {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
-    secure: process.env.NODE_ENV === "production",
-  });
+export async function POST(request: Request) {
+  if (!isSameOrigin(request)) return forbiddenCrossOrigin();
+  await clearSessionCookie();
   return Response.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } });
 }

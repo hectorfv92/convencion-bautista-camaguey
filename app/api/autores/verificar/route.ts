@@ -1,35 +1,32 @@
-import { cookies } from "next/headers";
-import {
-  addAuthor,
-  adminEmails,
-  getAuthor,
-  isAuthorOrAdmin,
-  listAuthors,
-  verifyAuthorCode,
-} from "@/lib/data";
+import { forbiddenCrossOrigin, isSameOrigin, setSessionCookie } from "@/lib/auth";
+import { addAuthor, adminEmails, getAuthor, listAuthors } from "@/lib/data";
+import { checkAccessCode, isAllowedAuthor } from "@/lib/guard";
+import { EMAIL_PATTERN, normalizeEmail, readJsonBody } from "@/lib/http";
+
+const noStore = { "Cache-Control": "private, no-store" };
 
 export async function POST(request: Request) {
-  let body: { email?: unknown; code?: unknown };
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "Solicitud no válida." }, { status: 400 });
-  }
+  if (!isSameOrigin(request)) return forbiddenCrossOrigin();
+  const body = await readJsonBody(request, 4_000);
+  if (!body) return Response.json({ error: "Solicitud no válida." }, { status: 400, headers: noStore });
 
-  const email = String(body.email ?? "").trim().toLowerCase();
+  const email = normalizeEmail(body.email);
   const code = String(body.code ?? "").trim();
 
-  if (!email || !/^\d{6}$/.test(code)) {
-    return Response.json({ error: "Escribe el código de 6 dígitos." }, { status: 400 });
+  if (!EMAIL_PATTERN.test(email) || !/^\d{6}$/.test(code)) {
+    return Response.json({ error: "Escribe el código de 6 dígitos." }, { status: 400, headers: noStore });
   }
 
-  if (!(await isAuthorOrAdmin(email))) {
-    return Response.json({ error: "Este correo no está registrado como autor." }, { status: 403 });
+  if (!(await isAllowedAuthor(email))) {
+    return Response.json({ error: "Este correo no está registrado como autor." }, { status: 403, headers: noStore });
   }
 
-  const valid = await verifyAuthorCode(email, code);
+  const valid = await checkAccessCode(email, code);
   if (!valid) {
-    return Response.json({ error: "El código no es correcto o ya expiró. Pide uno nuevo." }, { status: 401 });
+    return Response.json(
+      { error: "El código no es correcto o ya expiró. Pide uno nuevo." },
+      { status: 401, headers: noStore },
+    );
   }
 
   // Ensure an author row exists for this user.
@@ -37,19 +34,11 @@ export async function POST(request: Request) {
   if (!existing) {
     const admins = await adminEmails();
     const authors = await listAuthors();
-    const role = admins.includes(email) || authors.length === 0 ? "admin" : "author";
+    const role = admins.includes(email) || (authors.length === 0 && admins.length === 0) ? "admin" : "author";
     const name = email.split("@")[0].replace(/[._-]+/g, " ");
     await addAuthor(email, name, role);
   }
 
-  const store = await cookies();
-  store.set("author_email", email, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 30,
-    secure: process.env.NODE_ENV === "production",
-  });
-
-  return Response.json({ ok: true, email }, { headers: { "Cache-Control": "private, no-store" } });
+  await setSessionCookie(email);
+  return Response.json({ ok: true, email }, { headers: noStore });
 }
