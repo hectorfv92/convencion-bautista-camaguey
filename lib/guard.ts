@@ -1,4 +1,4 @@
-import { adminEmails, getAuthor, getEnv, listAuthors } from "@/lib/data";
+import { adminEmails, ensureDatabase, getAuthor, getEnv, listAuthors } from "@/lib/data";
 
 /* ------------------------------------------------------------------ */
 /* Author access                                                       */
@@ -46,35 +46,8 @@ const CODE_RESEND_MS = 45 * 1000;
 const CODE_MAX_ATTEMPTS = 5;
 
 async function codesDb() {
-  const env = await getEnv();
-  const db = env.DB;
-  // Make sure the table and the new columns exist on old databases.
-  try {
-    await db
-      .prepare(
-        `CREATE TABLE IF NOT EXISTS author_codes (
-          email TEXT PRIMARY KEY,
-          code TEXT NOT NULL,
-          expires_at INTEGER NOT NULL,
-          attempts INTEGER NOT NULL DEFAULT 0,
-          sent_at INTEGER NOT NULL DEFAULT 0
-        )`,
-      )
-      .run();
-  } catch {
-    // Ignore.
-  }
-  for (const sql of [
-    "ALTER TABLE author_codes ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0",
-    "ALTER TABLE author_codes ADD COLUMN sent_at INTEGER NOT NULL DEFAULT 0",
-  ]) {
-    try {
-      await db.prepare(sql).run();
-    } catch {
-      // Column already exists.
-    }
-  }
-  return db;
+  await ensureDatabase();
+  return (await getEnv()).DB;
 }
 
 function safeEqual(a: string, b: string): boolean {

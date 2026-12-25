@@ -3,7 +3,8 @@ import { sendEmail } from "@/lib/email";
 import { envValue } from "@/lib/env";
 import { excerpt } from "@/lib/format";
 import { EMAIL_PATTERN } from "@/lib/http";
-import { absoluteUrl, SITE_NAME } from "@/lib/seo";
+import { isLocalAccountEmail } from "@/lib/local-admin";
+import { absoluteUrl, SITE_NAME, requestSiteUrl } from "@/lib/seo";
 
 function escapeHtml(value: string): string {
   return value
@@ -33,14 +34,14 @@ export async function notificationRecipients(article: Article): Promise<string[]
     for (const author of authors) {
       if (author.role === "admin" || author.role === "reviewer") {
         const email = String(author.email || "").trim().toLowerCase();
-        if (email && EMAIL_PATTERN.test(email)) found.add(email);
+        if (email && EMAIL_PATTERN.test(email) && !isLocalAccountEmail(email)) found.add(email);
       }
     }
   } catch {
     // Ignore: env recipients are still notified.
   }
   const writer = String(article.author_email || "").trim().toLowerCase();
-  if (writer && EMAIL_PATTERN.test(writer)) found.add(writer);
+  if (writer && EMAIL_PATTERN.test(writer) && !isLocalAccountEmail(writer)) found.add(writer);
   return [...found];
 }
 
@@ -52,8 +53,9 @@ export async function notifyPublished(article: Article): Promise<void> {
   try {
     const recipients = await notificationRecipients(article);
     if (recipients.length === 0) return;
-    const link = absoluteUrl(`/articulos/${article.id}`);
-    const feed = absoluteUrl("/feed.xml");
+    const base = await requestSiteUrl();
+    const link = absoluteUrl(`/articulos/${article.id}`, base);
+    const feed = absoluteUrl("/feed.xml", base);
     const summary = excerpt(article.summary || article.content, 220);
     const subject = `Nuevo artículo publicado: ${article.title}`;
     const html = `

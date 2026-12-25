@@ -44,6 +44,18 @@ La sesión usa una cookie firmada (HMAC-SHA256) con el secreto `SESSION_SECRET`.
 
 Solo pueden entrar con Google los correos registrados como autores o en `ADMIN_EMAIL`. El botón «Iniciar sesión con Google» aparece siempre en `/autores`; el formulario de código por correo se muestra además cuando hay un proveedor de correo configurado.
 
+### Cuentas locales (sin Google)
+
+El sitio incluye la cuenta local de administrador `admim` (identificador interno `admim@local.cbcor`). No usa Google ni correo: se entra en `/autores` con usuario y contraseña.
+
+- **Contraseña inicial de `admim`: `111000`.** Se recomienda cambiarla al entrar en la pestaña **Cuenta**. La contraseña no se guarda en texto plano: la base de datos solo guarda un hash PBKDF2-SHA256 (100 000 iteraciones, sal aleatoria por contraseña).
+- Un administrador puede crear más cuentas sin Google en `/autores` → pestaña **Autores** → «Usuario y contraseña (sin Google)». El usuario se guarda como `<usuario>@local.cbcor`.
+- Las contraseñas nuevas deben tener al menos 8 caracteres e incluir una letra y un número. La contraseña se guarda cifrada (PBKDF2-SHA256).
+- Cada persona puede cambiar su contraseña en la pestaña **Cuenta**.
+- La cuenta `admim` siempre tiene rol `admin`, se crea sola en la base de datos y no se puede quitar. El sistema impide quitar al último administrador.
+- El acceso tiene límite de intentos fallidos por conexión (8 cada 10 minutos).
+- La antigua variable `LOCAL_ADMIN_PASSWORD` ya no se usa.
+
 ### Ajustes del sitio y contenido editable
 
 Un administrador puede entrar en `/panel/ajustes` (con su sesión iniciada) para cambiar:
@@ -65,7 +77,7 @@ Cuando un artículo pasa a publicado (al aprobarlo o al guardarlo un revisor/adm
 
 Requiere un proveedor de correo configurado (ver «Correo»). Si el correo falla, la publicación no se bloquea. No se envuelve el artículo en la notificación: solo el resumen y el enlace.
 
-Si no se define `ADMIN_EMAIL`, el primer correo que inicia sesión cuando aún no hay autores queda como administrador. En producción conviene definir `ADMIN_EMAIL` y `SESSION_SECRET`.
+La cuenta local `admim` siempre está registrada como administradora. En producción conviene definir `ADMIN_EMAIL` y `SESSION_SECRET`.
 
 ## Base de datos (Cloudflare D1)
 
@@ -78,7 +90,7 @@ npx wrangler d1 create distrito-bautista-db
 
 2. Copia el `database_id` que devuelve el comando y pégalo en `wrangler.jsonc` (reemplaza `REEMPLAZA_CON_EL_ID_DE_TU_BASE_DE_DATOS`).
 
-3. Aplica las migraciones (`migrations/0001_initial.sql`, `0002_security.sql` y `0003_settings.sql`):
+3. Aplica las migraciones (`migrations/0001_initial.sql`, `0002_security.sql`, `0003_settings.sql` y `0004_local_accounts.sql`):
 
 ```sh
 npm run db:migrate:remote

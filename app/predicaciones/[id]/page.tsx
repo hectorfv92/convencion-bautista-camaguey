@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { IconChevronLeft, IconClock, IconPlay, IconUser } from "@/components/icons";
+import { SmartImage } from "@/components/SmartImage";
 import { getSermon } from "@/lib/data";
-import { formatLongDate } from "@/lib/format";
-import { isDirectVideo, youtubeEmbed } from "@/lib/video";
+import { formatLongDate, isSafeUrl } from "@/lib/format";
+import { externalVideoEmbed } from "@/lib/video";
 import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -27,8 +28,8 @@ export default async function SermonPage({ params }: { params: Promise<{ id: str
   const sermon = await getSermon(id);
   if (!sermon) notFound();
 
-  const embed = sermon.video_url ? youtubeEmbed(sermon.video_url) : null;
-  const direct = sermon.video_url && !embed && isDirectVideo(sermon.video_url) ? sermon.video_url : "";
+  const safeVideo = sermon.video_url && isSafeUrl(sermon.video_url) ? sermon.video_url.trim() : "";
+  const video = safeVideo ? externalVideoEmbed(safeVideo) : null;
 
   return (
     <main>
@@ -51,23 +52,28 @@ export default async function SermonPage({ params }: { params: Promise<{ id: str
 
       <section className="container sermon-layout">
         <div className="sermon-player">
-          {embed ? (
+          {video && video.kind !== "direct" ? (
             <div className="video-frame">
               <iframe
-                src={embed}
+                src={video.src}
                 title={sermon.title}
                 loading="lazy"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
               />
             </div>
-          ) : direct ? (
+          ) : video && video.kind === "direct" ? (
             // eslint-disable-next-line jsx-a11y/media-has-caption
-            <video className="inline-video" src={direct} poster={sermon.thumb_url || undefined} controls preload="metadata" />
+            <video
+              className="inline-video"
+              src={video.src}
+              poster={sermon.thumb_url || undefined}
+              controls
+              preload="metadata"
+            />
           ) : (
             <div className="video-placeholder">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={sermon.thumb_url || "/fotos/esperanza.webp"} alt={sermon.title} />
+              <SmartImage src={sermon.thumb_url || "/fotos/esperanza.webp"} alt={sermon.title} loading="eager" />
               <div className="video-placeholder-overlay">
                 <span className="play-btn">
                   <IconPlay size={24} />
@@ -99,7 +105,7 @@ export default async function SermonPage({ params }: { params: Promise<{ id: str
               <dt>
                 <IconClock size={14} /> Estado
               </dt>
-              <dd>{embed || direct ? "Disponible para ver" : "Próximamente"}</dd>
+              <dd>{video ? "Disponible para ver" : "Próximamente"}</dd>
             </div>
           </dl>
           <Link href="/predicaciones" className="btn btn-outline btn-sm" style={{ width: "100%" }}>

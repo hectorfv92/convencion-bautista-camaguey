@@ -1,4 +1,5 @@
-import { getEnv } from "@/lib/data";
+import { cache } from "react";
+import { ensureDatabase, getEnv } from "@/lib/data";
 import { isSafeUrl } from "@/lib/format";
 
 /** Default site texts and contact data (the old hard-coded demo values). */
@@ -65,29 +66,29 @@ function sanitize(input: unknown): SiteSettings {
   return out;
 }
 
-/** Reads the editable site settings from D1. Falls back to defaults. */
-export async function getSiteSettings(): Promise<SiteSettings> {
+/**
+ * Reads the editable site settings from D1. Falls back to defaults.
+ * The table is created once per worker (ensureDatabase), not on every request,
+ * and React cache() deduplicates the read inside one render.
+ */
+export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   try {
     const env = await getEnv();
     if (!env.DB) return { ...DEFAULT_SETTINGS };
-    await env.DB.prepare(
-      `CREATE TABLE IF NOT EXISTS site_settings (id TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT '')`,
-    ).run();
+    await ensureDatabase();
     const row = await env.DB.prepare(`SELECT value FROM site_settings WHERE id = 'site'`).first();
     if (!row) return { ...DEFAULT_SETTINGS };
     return sanitize(JSON.parse(String(row.value || "{}")));
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
-}
+});
 
 export async function saveSiteSettings(input: Record<string, unknown>): Promise<SiteSettings> {
   const settings = sanitize(input);
   const env = await getEnv();
   if (!env.DB) throw new Error("Base de datos no disponible.");
-  await env.DB.prepare(
-    `CREATE TABLE IF NOT EXISTS site_settings (id TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT '')`,
-  ).run();
+  await ensureDatabase();
   await env.DB.prepare(
     `INSERT INTO site_settings (id, value, updated_at) VALUES ('site', ?, ?)
      ON CONFLICT(id) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,

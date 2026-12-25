@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import type { MediaItem, MediaType } from "@/lib/data";
 import { formatShortDate } from "@/lib/format";
-import { IconArrowRight, IconHeadphones, IconMaximize, IconPlay, IconVideo, IconX } from "./icons";
+import { videoEmbed, videoPreview } from "@/lib/media";
+import { SmartImage } from "./SmartImage";
+import { IconArrowRight, IconHeadphones, IconMaximize, IconPlay, IconX } from "./icons";
 
 type Filter = "todos" | MediaType;
 
@@ -13,19 +15,6 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "video", label: "Videos" },
   { value: "audio", label: "Audios" },
 ];
-
-function youtubeId(url: string): string | null {
-  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
-  return match ? match[1] : null;
-}
-
-function mediaThumb(item: MediaItem): string {
-  if (item.thumb_url) return item.thumb_url;
-  const id = youtubeId(item.url);
-  if (id) return `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
-  if (item.type === "foto") return item.url;
-  return "";
-}
 
 export function MediaGallery({
   items,
@@ -37,12 +26,34 @@ export function MediaGallery({
   focusId?: string;
 }) {
   const [filter, setFilter] = useState<Filter>(initialType);
-  const [active, setActive] = useState<MediaItem | null>(() => items.find((item) => item.id === focusId) ?? null);
+  const [active, setActive] = useState<MediaItem | null>(null);
+  const [mediaFailed, setMediaFailed] = useState(false);
 
   const visible = useMemo(
     () => (filter === "todos" ? items : items.filter((item) => item.type === filter)),
     [filter, items],
   );
+
+  // Deep links from the home page and search: open the preview or highlight the card.
+  useEffect(() => {
+    if (!focusId) return;
+    const item = items.find((entry) => entry.id === focusId);
+    if (!item) return;
+    if (item.type === "foto" || item.type === "video") {
+      if (item.type === "video" && !videoEmbed(item.url)) {
+        // Not embeddable: open the original link instead.
+        window.open(item.url, "_blank", "noopener,noreferrer");
+        return;
+      }
+      setActive(item);
+    }
+    const node = document.getElementById(`media-${focusId}`);
+    if (node) node.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focusId, items]);
+
+  useEffect(() => {
+    setMediaFailed(false);
+  }, [active?.id]);
 
   useEffect(() => {
     if (!active) return;
@@ -57,6 +68,8 @@ export function MediaGallery({
       document.body.style.overflow = previous;
     };
   }, [active]);
+
+  const embed = active && active.type === "video" ? videoEmbed(active.url, true) : null;
 
   return (
     <div>
@@ -85,7 +98,11 @@ export function MediaGallery({
           {visible.map((item) => {
             if (item.type === "audio") {
               return (
-                <article key={item.id} id={`media-${item.id}`} className="media-card media-card-audio">
+                <article
+                  key={item.id}
+                  id={`media-${item.id}`}
+                  className={`media-card media-card-audio${focusId === item.id ? " is-focus" : ""}`}
+                >
                   <div className="media-audio-body">
                     <div className="media-audio-top">
                       <span className="badge badge-soft badge-audio">
@@ -95,12 +112,7 @@ export function MediaGallery({
                     </div>
                     <h3>{item.title}</h3>
                     <p>{item.description}</p>
-                    <a
-                      className="btn btn-primary btn-sm"
-                      href={item.url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
+                    <a className="btn btn-primary btn-sm" href={item.url} target="_blank" rel="noreferrer">
                       <IconArrowRight size={15} /> Abrir enlace
                     </a>
                   </div>
@@ -109,35 +121,40 @@ export function MediaGallery({
             }
 
             if (item.type === "video") {
-              const thumb = mediaThumb(item);
+              const preview = videoPreview(item);
+              const playable = Boolean(videoEmbed(item.url));
               return (
                 <article key={item.id} id={`media-${item.id}`} className="media-card">
-                  <a
+                  <button
+                    type="button"
                     className="media-thumb"
-                    href={item.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={`Abrir ${item.title} en una nueva pestaña`}
+                    onClick={() => setActive(item)}
+                    aria-label={`Ver ${item.title} en grande`}
                   >
-                    {thumb ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={thumb} alt={item.title} loading="lazy" />
-                    ) : (
-                      <div className="media-thumb-placeholder" />
+                    {preview.kind === "image" && <SmartImage src={preview.src} alt={item.title} loading="lazy" />}
+                    {preview.kind === "video" && (
+                      <video src={preview.src} muted playsInline preload="metadata" aria-hidden="true" />
                     )}
+                    {preview.kind === "none" && <span className="media-thumb-placeholder" aria-hidden="true" />}
                     <span className="badge badge-solid media-badge">VIDEO</span>
                     <span className="play-btn">
                       <IconPlay size={24} />
                     </span>
-                  </a>
+                  </button>
                   <div className="media-body">
                     <h3>{item.title}</h3>
                     <div className="media-meta">
                       <span>{formatShortDate(item.date)}</span>
                     </div>
-                    <a href={item.url} target="_blank" rel="noreferrer" className="btn btn-ghost btn-xs">
-                      <IconArrowRight size={14} /> Abrir enlace
-                    </a>
+                    {playable ? (
+                      <button type="button" className="btn btn-ghost btn-xs" onClick={() => setActive(item)}>
+                        <IconPlay size={14} /> Ver vista previa
+                      </button>
+                    ) : (
+                      <a href={item.url} target="_blank" rel="noreferrer" className="btn btn-ghost btn-xs">
+                        <IconArrowRight size={14} /> Abrir enlace
+                      </a>
+                    )}
                   </div>
                 </article>
               );
@@ -151,8 +168,7 @@ export function MediaGallery({
                   onClick={() => setActive(item)}
                   aria-label={`Ver ${item.title} en grande`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={item.url} alt={item.title} loading="lazy" />
+                  <SmartImage src={item.url} alt={item.title} loading="lazy" />
                   <span className="badge badge-solid media-badge">FOTO</span>
                   <span className="expand-btn">
                     <IconMaximize size={17} />
@@ -170,7 +186,7 @@ export function MediaGallery({
         </div>
       )}
 
-      {active && active.type === "foto" && (
+      {active && (
         <div
           className="lightbox"
           role="dialog"
@@ -183,14 +199,56 @@ export function MediaGallery({
               <IconX size={22} />
             </button>
 
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="lightbox-media" src={active.url} alt={active.title} />
+            {active.type === "foto" &&
+              (mediaFailed ? (
+                <div className="lightbox-error">
+                  <strong>No se pudo cargar la vista previa de esta foto.</strong>
+                  <p>El enlace externo puede estar roto o no permitir mostrarse fuera de su sitio.</p>
+                  <a href={active.url} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
+                    <IconArrowRight size={15} /> Abrir enlace original
+                  </a>
+                </div>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  className="lightbox-media"
+                  src={active.url}
+                  alt={active.title}
+                  onError={() => setMediaFailed(true)}
+                />
+              ))}
+
+            {active.type === "video" &&
+              (embed && embed.kind !== "direct" ? (
+                <div className="lightbox-video">
+                  <iframe
+                    src={embed.src}
+                    title={active.title}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              ) : embed && embed.kind === "direct" ? (
+                // eslint-disable-next-line jsx-a11y/media-has-caption
+                <video className="lightbox-media" src={embed.src} controls autoPlay playsInline />
+              ) : (
+                <div className="lightbox-error">
+                  <strong>Este video no se puede mostrar aquí.</strong>
+                  <p>Abre el enlace original para verlo en su sitio.</p>
+                  <a href={active.url} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm">
+                    <IconArrowRight size={15} /> Abrir video
+                  </a>
+                </div>
+              ))}
 
             <div className="lightbox-caption">
-              <span className="badge badge-soft">FOTO</span>
+              <span className="badge badge-soft">{active.type === "video" ? "VIDEO" : "FOTO"}</span>
               <h3>{active.title}</h3>
               {active.description && <p>{active.description}</p>}
               <span className="media-date">{formatShortDate(active.date)}</span>
+              <a href={active.url} target="_blank" rel="noreferrer" className="btn btn-outline btn-xs">
+                <IconArrowRight size={14} /> Abrir enlace original
+              </a>
             </div>
           </div>
         </div>

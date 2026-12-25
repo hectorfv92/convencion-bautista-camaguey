@@ -1,6 +1,6 @@
 import { listArticles } from "@/lib/data";
 import { excerpt } from "@/lib/format";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, absoluteUrl } from "@/lib/seo";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, absoluteUrl, requestSiteUrl } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +23,7 @@ function rfc822(value: string): string {
 
 // RSS 2.0 feed with the latest published articles.
 export async function GET() {
+  const base = await requestSiteUrl();
   let articles: Awaited<ReturnType<typeof listArticles>> = [];
   try {
     articles = await listArticles(50);
@@ -33,9 +34,9 @@ export async function GET() {
   const now = new Date().toUTCString();
   const items = articles
     .map((article) => {
-      const link = absoluteUrl(`/articulos/${article.id}`);
+      const link = absoluteUrl(`/articulos/${article.id}`, base);
       const description = excerpt(article.summary || article.content, 300);
-      const cover = article.cover_url ? absoluteUrl(article.cover_url) : "";
+      const cover = article.cover_url ? absoluteUrl(article.cover_url, base) : "";
       const pubDate = rfc822(article.published_date || article.created_at);
       const categories = [article.category, article.author]
         .filter(Boolean)
@@ -61,11 +62,11 @@ export async function GET() {
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>${escapeXml(SITE_TITLE)}</title>
-    <link>${escapeXml(absoluteUrl("/articulos"))}</link>
+    <link>${escapeXml(absoluteUrl("/articulos", base))}</link>
     <description>${escapeXml(SITE_DESCRIPTION)}</description>
     <language>es-cu</language>
     <lastBuildDate>${now}</lastBuildDate>
-    <atom:link href="${escapeXml(absoluteUrl("/feed.xml"))}" rel="self" type="application/rss+xml" />
+    <atom:link href="${escapeXml(absoluteUrl("/feed.xml", base))}" rel="self" type="application/rss+xml" />
     <copyright>${escapeXml(SITE_NAME)}</copyright>
 ${items}
   </channel>

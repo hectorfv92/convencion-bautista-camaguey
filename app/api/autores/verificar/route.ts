@@ -2,6 +2,7 @@ import { forbiddenCrossOrigin, isSameOrigin, sessionConfigured, setSessionCookie
 import { addAuthor, adminEmails, getAuthor, listAuthors } from "@/lib/data";
 import { checkAccessCode, isAllowedAuthor } from "@/lib/guard";
 import { EMAIL_PATTERN, normalizeEmail, readJsonBody } from "@/lib/http";
+import { isLocalAccountEmail } from "@/lib/local-admin";
 
 const noStore = { "Cache-Control": "private, no-store" };
 
@@ -15,6 +16,12 @@ export async function POST(request: Request) {
 
   if (!EMAIL_PATTERN.test(email) || !/^\d{6}$/.test(code)) {
     return Response.json({ error: "Escribe el código de 6 dígitos." }, { status: 400, headers: noStore });
+  }
+  if (isLocalAccountEmail(email)) {
+    return Response.json(
+      { error: "Esta cuenta no usa código por correo. Entra con usuario y contraseña." },
+      { status: 403, headers: noStore },
+    );
   }
 
   // Fail closed before checking the code, so a missing secret does not consume it.

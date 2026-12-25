@@ -2,6 +2,7 @@ import { forbiddenCrossOrigin, isSameOrigin } from "@/lib/auth";
 import { isAllowedAuthor, issueAccessCode } from "@/lib/guard";
 import { sendAuthorCode } from "@/lib/email";
 import { EMAIL_PATTERN, normalizeEmail, readJsonBody } from "@/lib/http";
+import { isLocalAccountEmail } from "@/lib/local-admin";
 
 const noStore = { "Cache-Control": "private, no-store" };
 
@@ -13,6 +14,12 @@ export async function POST(request: Request) {
   const email = normalizeEmail(body.email);
   if (!EMAIL_PATTERN.test(email)) {
     return Response.json({ error: "Escribe un correo electrónico válido." }, { status: 400, headers: noStore });
+  }
+  if (isLocalAccountEmail(email)) {
+    return Response.json(
+      { error: "Esta cuenta no usa código por correo. Entra con usuario y contraseña." },
+      { status: 403, headers: noStore },
+    );
   }
 
   const allowed = await isAllowedAuthor(email);

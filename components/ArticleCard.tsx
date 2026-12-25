@@ -2,14 +2,14 @@ import Link from "next/link";
 import type { Article } from "@/lib/data";
 import { formatShortDate } from "@/lib/format";
 import { IconArrowRight } from "./icons";
+import { SmartImage } from "./SmartImage";
 
 export function ArticleCard({ article, featured = false }: { article: Article; featured?: boolean }) {
   const href = `/articulos/${article.id}`;
   return (
     <article className={`article-card${featured ? " article-card-featured" : ""}`}>
       <Link href={href} className="article-card-media" tabIndex={-1} aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={article.cover_url || "/fotos/esperanza.webp"} alt="" loading="lazy" />
+        <SmartImage src={article.cover_url || "/fotos/esperanza.webp"} alt="" loading="lazy" />
         <span className="badge badge-soft article-badge">{article.category}</span>
       </Link>
       <div className="article-card-body">

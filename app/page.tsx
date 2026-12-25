@@ -12,8 +12,10 @@ import {
   IconPlay,
   IconUsers,
 } from "@/components/icons";
+import { SmartImage } from "@/components/SmartImage";
 import { formatShortDate } from "@/lib/format";
 import { listArticles, listEvents, listMedia, listSermons } from "@/lib/data";
+import { videoPreview } from "@/lib/media";
 import { getSiteSettings, telHref } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -62,8 +64,14 @@ export default async function HomePage() {
 
           <div className="hero-visual">
             <div className="hero-photo">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/fotos/esperanza.webp" alt="Iglesia bautista al amanecer en Camagüey" />
+              <SmartImage
+                src="/fotos/esperanza.webp"
+                alt="Iglesia bautista al amanecer en Camagüey"
+                loading="eager"
+                fetchPriority="high"
+                width={240}
+                height={180}
+              />
             </div>
             <div className="hero-card hero-card-top">
               <span className="hero-card-icon">
@@ -179,8 +187,20 @@ export default async function HomePage() {
                 </Link>
               ) : (
                 <Link key={item.id} href={`/galeria?ver=${item.id}`} className="preview-tile">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={item.thumb_url || item.url} alt={item.title} loading="lazy" />
+                  {item.type === "video" ? (
+                    (() => {
+                      const preview = videoPreview(item);
+                      if (preview.kind === "image") {
+                        return <SmartImage src={preview.src} alt={item.title} loading="lazy" />;
+                      }
+                      if (preview.kind === "video") {
+                        return <video src={preview.src} muted playsInline preload="metadata" aria-hidden="true" />;
+                      }
+                      return <span className="media-thumb-placeholder" aria-hidden="true" />;
+                    })()
+                  ) : (
+                    <SmartImage src={item.thumb_url || item.url} alt={item.title} loading="lazy" />
+                  )}
                   <span className="badge badge-solid media-badge">{item.type === "video" ? "VIDEO" : "FOTO"}</span>
                   {item.type === "video" && (
                     <span className="play-btn">

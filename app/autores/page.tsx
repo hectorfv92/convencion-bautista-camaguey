@@ -25,14 +25,18 @@ export default async function AuthorPage({
 }: {
   searchParams?: Promise<{ error?: string | string[] }>;
 }) {
-  const email = await currentAuthor();
-  const provider = await activeEmailProvider();
+  const [email, provider] = await Promise.all([currentAuthor(), activeEmailProvider()]);
   const params = searchParams ? await searchParams : undefined;
   const errorKey = Array.isArray(params?.error) ? params?.error[0] : params?.error;
   const authError = errorKey ? AUTH_ERRORS[errorKey] || AUTH_ERRORS.google_error : "";
   return (
     <main>
-      <AuthorArea initialEmail={email} emailConfigured={Boolean(provider)} authError={email ? "" : authError} />
+      <AuthorArea
+        initialEmail={email}
+        emailConfigured={Boolean(provider)}
+        localLoginEnabled
+        authError={email ? "" : authError}
+      />
     </main>
   );
 }

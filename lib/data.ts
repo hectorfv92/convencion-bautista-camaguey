@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { excerpt } from "@/lib/format";
+import { LOCAL_ADMIN_EMAIL, LOCAL_ADMIN_INITIAL_HASH, LOCAL_ADMIN_NAME } from "@/lib/local-admin";
 
 type Env = {
   DB: any;
@@ -476,7 +477,7 @@ const SEED_CLIENTS: Omit<Client, "created_at">[] = [
 /* Schema and seeding                                                  */
 /* ------------------------------------------------------------------ */
 
-let schemaReady = false;
+let schemaPromise: Promise<void> | null = null;
 
 async function seedIfEmpty(db: any, table: string, rows: Record<string, unknown>[]) {
   const count = await db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first();
@@ -574,7 +575,18 @@ async function ensureSchema(env: Env) {
         `CREATE TABLE IF NOT EXISTS author_codes (
           email TEXT PRIMARY KEY,
           code TEXT NOT NULL,
-          expires_at INTEGER NOT NULL
+          expires_at INTEGER NOT NULL,
+          attempts INTEGER NOT NULL DEFAULT 0,
+          sent_at INTEGER NOT NULL DEFAULT 0
+        )`,
+      )
+      .bind(),
+    db
+      .prepare(
+        `CREATE TABLE IF NOT EXISTS site_settings (
+          id TEXT PRIMARY KEY,
+          value TEXT NOT NULL,
+          updated_at TEXT NOT NULL DEFAULT ''
         )`,
       )
       .bind(),
@@ -584,7 +596,8 @@ async function ensureSchema(env: Env) {
           email TEXT PRIMARY KEY,
           name TEXT NOT NULL DEFAULT '',
           role TEXT NOT NULL DEFAULT 'author',
-          created_at TEXT NOT NULL DEFAULT ''
+          created_at TEXT NOT NULL DEFAULT '',
+          password_hash TEXT NOT NULL DEFAULT ''
         )`,
       )
       .bind(),
@@ -601,6 +614,31 @@ async function ensureSchema(env: Env) {
   } catch {
     // Column already exists.
   }
+  for (const sql of [
+    "ALTER TABLE author_codes ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE author_codes ADD COLUMN sent_at INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE authors ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''",
+  ]) {
+    try {
+      await db.prepare(sql).run();
+    } catch {
+      // Column already exists.
+    }
+  }
+
+  // Local administrator account (username "admim", no Google, no email inbox).
+  // The initial password is stored only as a PBKDF2 hash. Existing password
+  // changes are kept because the update does not overwrite a non-empty hash.
+  await db
+    .prepare(
+      `INSERT INTO authors (email, name, role, created_at, password_hash) VALUES (?, ?, 'admin', ?, ?)
+       ON CONFLICT(email) DO UPDATE SET
+         name = excluded.name,
+         role = 'admin',
+         password_hash = CASE WHEN authors.password_hash = '' THEN excluded.password_hash ELSE authors.password_hash END`,
+    )
+    .bind(LOCAL_ADMIN_EMAIL, LOCAL_ADMIN_NAME, new Date().toISOString(), LOCAL_ADMIN_INITIAL_HASH)
+    .run();
 
   await seedIfEmpty(
     db,
@@ -628,14 +666,42 @@ async function ensureSchema(env: Env) {
       created_at: `2026-0${(i % 9) + 1}-1${i % 9}T10:00:00Z`,
     })),
   );
+
+  // Repair old seed rows: earlier versions stored empty video links and a
+  // local audio path (/media/himno.wav) that no longer exists. Seed ids are
+  // fixed; media added by authors uses random ids and is never touched.
+  const seedRepairs = SEED_MEDIA.filter((m) => m.url).map((m) =>
+    db
+      .prepare(
+        `UPDATE media SET url = ?, thumb_url = ?
+         WHERE id = ? AND (url IS NULL OR url = '' OR url LIKE '/media/%')
+           AND (thumb_url IS NULL OR thumb_url = '' OR thumb_url LIKE '/fotos/%')`,
+      )
+      .bind(m.url, m.thumb_url, m.id),
+  );
+  if (seedRepairs.length > 0) await db.batch(seedRepairs);
+}
+
+function schemaSetup(env: Env): Promise<void> {
+  if (!schemaPromise) {
+    schemaPromise = ensureSchema(env).catch((error) => {
+      schemaPromise = null;
+      throw error;
+    });
+  }
+  return schemaPromise;
+}
+
+/** Creates tables and seeds once per worker. Safe to call from any request. */
+export async function ensureDatabase(): Promise<void> {
+  const env = await getEnv();
+  if (!env?.DB) return;
+  await schemaSetup(env);
 }
 
 async function getDb() {
   const env = await getEnv();
-  if (!schemaReady) {
-    await ensureSchema(env);
-    schemaReady = true;
-  }
+  await schemaSetup(env);
   return env.DB;
 }
 
@@ -999,9 +1065,11 @@ export async function deleteClient(id: string): Promise<boolean> {
 /* Authors                                                             */
 /* ------------------------------------------------------------------ */
 
+const AUTHOR_COLUMNS = "email, name, role, created_at";
+
 export async function listAuthors(): Promise<Author[]> {
   const db = await getDb();
-  const { results } = await db.prepare(`SELECT * FROM authors ORDER BY created_at DESC, email ASC`).all();
+  const { results } = await db.prepare(`SELECT ${AUTHOR_COLUMNS} FROM authors ORDER BY created_at DESC, email ASC`).all();
   return ((results ?? []) as any[]).map((row) => ({
     email: row.email,
     name: row.name,
@@ -1012,9 +1080,32 @@ export async function listAuthors(): Promise<Author[]> {
 
 export async function getAuthor(email: string): Promise<Author | null> {
   const db = await getDb();
-  const row = await db.prepare(`SELECT * FROM authors WHERE email = ?`).bind(email).first();
+  const row = await db.prepare(`SELECT ${AUTHOR_COLUMNS} FROM authors WHERE email = ?`).bind(email).first();
   if (!row) return null;
   return { email: row.email, name: row.name, role: row.role, created_at: row.created_at } as Author;
+}
+
+export type AuthorAuth = Author & { password_hash: string };
+
+/** Internal lookup for password login. Never return password_hash to clients. */
+export async function getAuthorAuth(email: string): Promise<AuthorAuth | null> {
+  const db = await getDb();
+  const row = await db.prepare(`SELECT ${AUTHOR_COLUMNS}, password_hash FROM authors WHERE email = ?`).bind(email).first();
+  if (!row) return null;
+  return {
+    email: row.email,
+    name: row.name,
+    role: row.role,
+    created_at: row.created_at,
+    password_hash: String(row.password_hash ?? ""),
+  };
+}
+
+/** Stores a new password hash for an existing local account. */
+export async function setAuthorPassword(email: string, passwordHash: string): Promise<boolean> {
+  const db = await getDb();
+  const result = await db.prepare(`UPDATE authors SET password_hash = ? WHERE email = ?`).bind(passwordHash, email).run();
+  return Number(result?.meta?.changes ?? 0) > 0;
 }
 
 export async function addAuthor(email: string, name: string, role: string): Promise<Author> {
@@ -1106,7 +1197,17 @@ export async function createMedia(input: MediaInput): Promise<string> {
     .prepare(
       `INSERT INTO media (id, type, title, description, date, url, thumb_url, duration, author_email) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(id, input.type, input.title, input.description, input.date, input.url, input.url, 0, input.author_email)
+    .bind(
+      id,
+      input.type,
+      input.title,
+      input.description,
+      input.date,
+      input.url,
+      input.type === "foto" ? input.url : "",
+      0,
+      input.author_email,
+    )
     .run();
   return id;
 }

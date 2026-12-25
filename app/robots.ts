@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
-import { absoluteUrl, siteUrl } from "@/lib/seo";
+import { absoluteUrl, requestSiteUrl } from "@/lib/seo";
 
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const base = await requestSiteUrl();
   return {
     rules: [
       {
@@ -10,7 +11,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/api/", "/panel", "/autores"],
       },
     ],
-    sitemap: absoluteUrl("/sitemap.xml"),
-    host: siteUrl(),
+    sitemap: absoluteUrl("/sitemap.xml", base),
+    host: base,
   };
 }

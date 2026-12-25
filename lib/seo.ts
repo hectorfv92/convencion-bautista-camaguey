@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 
 export const SITE_NAME = "Convención Bautista Camagüey";
 export const SITE_SHORT_NAME = "CBCOr";
@@ -16,10 +17,28 @@ export function siteUrl(): string {
   return raw || FALLBACK_URL;
 }
 
-export function absoluteUrl(path: string): string {
+/**
+ * Public origin of the current request (works on preview and production even
+ * when NEXT_PUBLIC_SITE_URL is not configured). Falls back to siteUrl().
+ */
+export async function requestSiteUrl(): Promise<string> {
+  try {
+    const store = await headers();
+    const host = (store.get("x-forwarded-host") || store.get("host") || "").split(",")[0].trim();
+    if (host) {
+      const proto = (store.get("x-forwarded-proto") || "https").split(",")[0].trim() || "https";
+      return `${proto}://${host}`;
+    }
+  } catch {
+    // Not inside a request (build, scripts).
+  }
+  return siteUrl();
+}
+
+export function absoluteUrl(path: string, base: string = siteUrl()): string {
   if (/^https?:\/\//i.test(path)) return path;
   const clean = path.startsWith("/") ? path : `/${path}`;
-  return `${siteUrl()}${clean}`;
+  return `${base.replace(/\/+$/, "")}${clean}`;
 }
 
 /** JSON for a <script type="application/ld+json"> tag, safe against tag injection. */
@@ -36,11 +55,15 @@ type PageMetaInput = {
   type?: "website" | "article";
 };
 
+/**
+ * Relative URLs are resolved by metadataBase (set in the root layout with the
+ * real request origin).
+ */
 export function pageMetadata({ title, description, path, noIndex, image = DEFAULT_IMAGE, type = "website" }: PageMetaInput): Metadata {
   const desc = description || SITE_DESCRIPTION;
   const fullTitle = `${title} | ${SITE_TITLE}`;
-  const url = absoluteUrl(path);
-  const img = absoluteUrl(image);
+  const url = /^https?:\/\//i.test(path) ? path : path.startsWith("/") ? path : `/${path}`;
+  const img = /^https?:\/\//i.test(image) ? image : image.startsWith("/") ? image : `/${image}`;
   return {
     title,
     description: desc,

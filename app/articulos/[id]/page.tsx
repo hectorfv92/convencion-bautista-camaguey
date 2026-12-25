@@ -2,10 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { IconChevronLeft, IconVideo } from "@/components/icons";
+import { SmartImage } from "@/components/SmartImage";
 import { getArticle, listArticles } from "@/lib/data";
 import { excerpt, formatLongDate, isSafeUrl } from "@/lib/format";
-import { isDirectVideo, youtubeEmbed } from "@/lib/video";
-import { SITE_NAME, absoluteUrl, jsonLd, pageMetadata } from "@/lib/seo";
+import { externalVideoEmbed } from "@/lib/video";
+import { SITE_NAME, absoluteUrl, jsonLd, pageMetadata, requestSiteUrl } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -29,24 +30,23 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function ArticlePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const article = await getArticle(id);
+  const [article, latest, base] = await Promise.all([getArticle(id), listArticles(5), requestSiteUrl()]);
   // Only published articles are public. Pending, rejected and draft stay private.
   if (!article || (article.status || "published").trim().toLowerCase() !== "published") notFound();
 
-  const others = (await listArticles(5)).filter((item) => item.id !== article.id).slice(0, 4);
+  const others = latest.filter((item) => item.id !== article.id).slice(0, 4);
   const paragraphs = article.content.split(/\n\s*\n/).filter((p) => p.trim());
   const safeVideo = article.video_url && isSafeUrl(article.video_url) ? article.video_url.trim() : "";
-  const embed = safeVideo ? youtubeEmbed(safeVideo) : null;
-  const direct = safeVideo && !embed && isDirectVideo(safeVideo) ? safeVideo : "";
+  const video = safeVideo ? externalVideoEmbed(safeVideo) : null;
   const cover = article.cover_url && isSafeUrl(article.cover_url) ? article.cover_url : "/fotos/esperanza.webp";
-  const pageUrl = absoluteUrl(`/articulos/${article.id}`);
+  const pageUrl = absoluteUrl(`/articulos/${article.id}`, base);
 
   const articleLd = {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: article.title,
     description: excerpt(article.summary || article.content, 200),
-    image: [absoluteUrl(cover)],
+    image: [absoluteUrl(cover, base)],
     datePublished: article.published_date || undefined,
     dateModified: article.published_date || undefined,
     inLanguage: "es-CU",
@@ -55,7 +55,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
     publisher: {
       "@type": "Organization",
       name: SITE_NAME,
-      logo: { "@type": "ImageObject", url: absoluteUrl("/icon.svg") },
+      logo: { "@type": "ImageObject", url: absoluteUrl("/icon.svg", base) },
     },
     mainEntityOfPage: { "@type": "WebPage", "@id": pageUrl },
   };
@@ -64,8 +64,8 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Inicio", item: absoluteUrl("/") },
-      { "@type": "ListItem", position: 2, name: "Artículos", item: absoluteUrl("/articulos") },
+      { "@type": "ListItem", position: 1, name: "Inicio", item: absoluteUrl("/", base) },
+      { "@type": "ListItem", position: 2, name: "Artículos", item: absoluteUrl("/articulos", base) },
       { "@type": "ListItem", position: 3, name: article.title, item: pageUrl },
     ],
   };
@@ -90,8 +90,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
       <div className="container article-layout">
         <article className="article-main">
           <figure className="article-cover">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={cover} alt={article.title} />
+            <SmartImage src={cover} alt={article.title} loading="eager" fetchPriority="high" />
           </figure>
 
           <div className="prose">
@@ -101,10 +100,10 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
             ))}
           </div>
 
-          {embed && (
+          {video && video.kind !== "direct" && (
             <div className="video-frame">
               <iframe
-                src={embed}
+                src={video.src}
                 title={article.title}
                 loading="lazy"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -112,11 +111,11 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
               />
             </div>
           )}
-          {direct && (
+          {video && video.kind === "direct" && (
             // eslint-disable-next-line jsx-a11y/media-has-caption
-            <video className="inline-video" src={direct} controls preload="metadata" />
+            <video className="inline-video" src={video.src} poster={cover} controls preload="metadata" />
           )}
-          {safeVideo && !embed && !direct && (
+          {safeVideo && !video && (
             <a href={safeVideo} target="_blank" rel="noopener noreferrer" className="btn btn-outline">
               <IconVideo size={16} /> Ver video del artículo
             </a>
@@ -130,8 +129,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
                   .filter((src) => isSafeUrl(src))
                   .map((src, index) => (
                     <figure key={`${src}-${index}`}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={src} alt={`${article.title} · foto ${index + 1}`} loading="lazy" />
+                      <SmartImage src={src} alt={`${article.title} · foto ${index + 1}`} loading="lazy" />
                     </figure>
                   ))}
               </div>
