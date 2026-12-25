@@ -10,7 +10,7 @@ Repositorio: https://github.com/hectorfv92/convencion-bautista-camaguey
 - Cloudflare Workers con `@opennextjs/cloudflare`.
 - Base de datos: **Cloudflare D1** (SQLite gestionado) con el binding `DB`.
 - Almacenamiento opcional en Cloudflare R2 para portadas subidas (binding `FILES`).
-- Correo real para códigos de autor y avisos con Resend o proveedores alternativos (Brevo, MailerSend, SendGrid, SMTP2GO, Postmark). Si no hay clave de correo, el acceso usa «Sign in with Freebuff» (sin secretos).
+- Correo real para códigos de autor y avisos con Resend o proveedores alternativos (Brevo, MailerSend, SendGrid, SMTP2GO, Postmark). El área de autores también permite iniciar sesión con Google (OAuth 2.0).
 - Hosting del sitio en Freebuff Sites (Cloudflare Workers + D1); también se puede desplegar en Cloudflare con Wrangler.
 
 ## Secciones
@@ -34,7 +34,15 @@ Repositorio: https://github.com/hectorfv92/convencion-bautista-camaguey
 - `reviewer`: además revisa y aprueba, rechaza o devuelve a borrador artículos pendientes.
 - `admin`: además gestiona la lista de autores.
 
-La sesión usa una cookie firmada (HMAC-SHA256) con el secreto `SESSION_SECRET`. No hay secreto de respaldo: si falta `SESSION_SECRET`, la app falla cerrada (no firma ni acepta sesiones y el inicio de sesión responde 503 sin gastar el código). El código de acceso se envía por correo con el proveedor configurado (ver «Correo»); nunca se devuelve en la respuesta.
+La sesión usa una cookie firmada (HMAC-SHA256) con el secreto `SESSION_SECRET`. No hay secreto de respaldo: si falta `SESSION_SECRET`, la app falla cerrada (no firma ni acepta sesiones y el inicio de sesión responde 503 sin gastar el código). El acceso al área de autores admite dos formas: un código de 6 dígitos enviado por correo (si hay proveedor configurado) o **Iniciar sesión con Google** (OAuth 2.0). Ambas crean la misma sesión. El código de acceso nunca se devuelve en la respuesta.
+
+### Inicio de sesión con Google
+
+1. Entra en [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials) y crea un **ID de cliente OAuth 2.0** de tipo «Aplicación web» (si es la primera vez, configura la pantalla de consentimiento OAuth).
+2. En **URI de redirección autorizados** agrega `https://tu-dominio.org/api/autores/google/callback` (y la URL de preview si la usas, p. ej. `https://tu-sitio-preview.freebuff.site/api/autores/google/callback`).
+3. Guarda `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` como secretos (en Freebuff Sites: Sites → Secrets; con Wrangler: `npx wrangler secret put ...`).
+
+Solo pueden entrar con Google los correos registrados como autores o en `ADMIN_EMAIL`. El botón «Iniciar sesión con Google» aparece siempre en `/autores`; el formulario de código por correo se muestra además cuando hay un proveedor de correo configurado.
 
 ### Ajustes del sitio y contenido editable
 
@@ -82,6 +90,8 @@ Al primer acceso, la aplicación carga los datos de ejemplo si las tablas están
 
 ```sh
 npx wrangler secret put SESSION_SECRET     # cadena aleatoria larga; firma la cookie de sesión
+npx wrangler secret put GOOGLE_CLIENT_ID    # ID de cliente OAuth 2.0 de Google
+npx wrangler secret put GOOGLE_CLIENT_SECRET # secreto del cliente OAuth 2.0 de Google
 npx wrangler secret put EMAIL_FROM         # remitente verificado, p. ej. "CBCOr <info@tu-dominio.org>"
 npx wrangler secret put ADMIN_EMAIL        # correos administradores separados por coma
 npx wrangler secret put NOTIFY_EMAIL       # correos extra que reciben avisos de nueva publicación (opcional)
@@ -102,7 +112,7 @@ El envío de correo funciona con cualquiera de estos proveedores. Solo hay que c
 
 Se usa el primero que esté configurado, en ese orden. `EMAIL_FROM` debe ser un remitente verificado en el proveedor (Resend permite `onboarding@resend.dev` para pruebas; Brevo permite verificar un solo correo sin dominio propio). En `/panel/ajustes`, sección «Correo», un administrador ve qué proveedor está activo y puede enviar un correo de prueba.
 
-Sin ninguna clave de correo, el área de autores puede iniciar sesión con «Sign in with Freebuff» (Google, GitHub o Apple a través de Freebuff, sin secretos). El panel muestra el proveedor de correo activo (si lo hay).
+Sin ninguna clave de correo, el área de autores se inicia con «Iniciar sesión con Google». El panel muestra el proveedor de correo activo (si lo hay).
 
 En `wrangler.jsonc` (`vars`) define la URL pública del sitio para los buscadores:
 
@@ -118,7 +128,7 @@ Para portadas subidas como archivo (opcional): crea el bucket con `npx wrangler 
 
 El sitio usa la configuración de Freebuff Sites (`freebuff.wrangler.jsonc` y `freebuff-site.json`) con D1 y R2 gestionados. La tabla `site_settings` (`migrations/0003_settings.sql`) se crea sola al primer uso, igual que el resto del esquema (`lib/data.ts`).
 
-Los secretos (`SESSION_SECRET`, `ADMIN_EMAIL`, la clave de correo y `EMAIL_FROM`) se configuran en Sites → Secrets.
+Los secretos (`SESSION_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAIL`, la clave de correo y `EMAIL_FROM`) se configuran en Sites → Secrets.
 
 ### Cloudflare Workers propio (plan gratis)
 

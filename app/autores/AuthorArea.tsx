@@ -4,8 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ARTICLE_CATEGORIES, type Article, type Author, type MediaItem } from "@/lib/data";
 import { formatShortDate } from "@/lib/format";
-import { IconCheck, IconLogOut, IconPencil, IconPlus, IconTrash, IconUser, IconX } from "@/components/icons";
-import { SignInWithFreebuff } from "@freebuff/auth/react";
+import { IconCheck, IconGoogle, IconLogOut, IconPencil, IconPlus, IconTrash, IconUser, IconX } from "@/components/icons";
 
 type FormState = {
   id: string;
@@ -42,7 +41,7 @@ function emptyForm(author = ""): FormState {
 
 type Tab = "articulos" | "revision" | "media" | "autores";
 
-export function AuthorArea({ initialEmail, emailConfigured = true }: { initialEmail: string; emailConfigured?: boolean }) {
+export function AuthorArea({ initialEmail, emailConfigured = true, authError = "" }: { initialEmail: string; emailConfigured?: boolean; authError?: string }) {
   const [email, setEmail] = useState(initialEmail);
   const [role, setRole] = useState<string>("");
   const [step, setStep] = useState<"email" | "code">("email");
@@ -245,7 +244,6 @@ export function AuthorArea({ initialEmail, emailConfigured = true }: { initialEm
 
   async function signOut() {
     await fetch("/api/autores/salir", { method: "POST" }).catch(() => null);
-    await fetch("/auth/freebuff/signout", { method: "POST" }).catch(() => null);
     setEmail("");
     setRole("");
     setArticles([]);
@@ -535,17 +533,20 @@ export function AuthorArea({ initialEmail, emailConfigured = true }: { initialEm
                       {loading ? "Enviando…" : "Enviar código de 6 dígitos"}
                     </button>
                   </form>
+                  <div className="auth-divider">
+                    <span>o</span>
+                  </div>
                 </>
               ) : (
                 <p className="auth-sub">
-                  No hay correo configurado en el sitio. Inicia sesión con tu cuenta Freebuff (Google, GitHub o Apple).
+                  Inicia sesión con tu cuenta de Google para verificar tu identidad. No necesitas contraseña.
                 </p>
               )}
+              {authError && <div className="form-error">{authError}</div>}
+              <a href="/api/autores/google" className="btn btn-google btn-lg btn-block">
+                <IconGoogle size={18} /> Iniciar sesión con Google
+              </a>
               <p className="auth-foot">El acceso es solo para autores y colaboradores del distrito.</p>
-              <div style={{ marginTop: 16, textAlign: "center" }}>
-                <p className="hint" style={{ marginBottom: 8 }}>O inicia sesión con tu cuenta Freebuff:</p>
-                <SignInWithFreebuff returnTo="/autores" />
-              </div>
             </>
           ) : (
             <>
