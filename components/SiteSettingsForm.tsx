@@ -57,16 +57,50 @@ const GROUPS: { title: string; fields: FieldDef[] }[] = [
   },
 ];
 
-export function SiteSettingsForm({ initialSettings }: { initialSettings: SiteSettings }) {
+export function SiteSettingsForm({
+  initialSettings,
+  emailProvider,
+  adminEmail,
+}: {
+  initialSettings: SiteSettings;
+  emailProvider: { id: string; label: string } | null;
+  adminEmail: string;
+}) {
   const router = useRouter();
   const [form, setForm] = useState<SiteSettings>(initialSettings);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [testTo, setTestTo] = useState(adminEmail);
+  const [testing, setTesting] = useState(false);
+  const [testNotice, setTestNotice] = useState("");
+  const [testError, setTestError] = useState("");
 
   function update(key: SiteSettingKey, value: string) {
     setForm((current) => ({ ...current, [key]: value }));
     setNotice("");
+  }
+
+  async function sendTest() {
+    setTesting(true);
+    setTestError("");
+    setTestNotice("");
+    try {
+      const res = await fetch("/api/autores/config/test-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ to: testTo }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setTestError(data.error || "No se pudo enviar el correo de prueba.");
+      } else {
+        setTestNotice(`Correo de prueba enviado a ${data.to} con ${data.provider}.`);
+      }
+    } catch {
+      setTestError("No hay conexión con el servidor. Intenta de nuevo.");
+    }
+    setTesting(false);
   }
 
   async function save(event: React.FormEvent) {
@@ -132,6 +166,44 @@ export function SiteSettingsForm({ initialSettings }: { initialSettings: SiteSet
           </div>
         </fieldset>
       ))}
+
+      <fieldset className="settings-group">
+        <legend>Correo</legend>
+        <div className="email-test">
+          <p className="hint">
+            {emailProvider
+              ? `Proveedor configurado: ${emailProvider.label}. Los códigos de acceso y los avisos de publicación se envían con él.`
+              : "No hay proveedor de correo configurado. Agrega una clave (por ejemplo RESEND_API_KEY o BREVO_API_KEY) en los secretos del sitio."}
+          </p>
+          <div className="field">
+            <label htmlFor="test-email-to">Enviar un correo de prueba a</label>
+            <input
+              id="test-email-to"
+              type="email"
+              value={testTo}
+              onChange={(event) => {
+                setTestTo(event.target.value);
+                setTestNotice("");
+                setTestError("");
+              }}
+            />
+          </div>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={sendTest}
+            disabled={testing || !emailProvider}
+          >
+            {testing ? "Enviando…" : "Enviar correo de prueba"}
+          </button>
+          {testNotice && (
+            <div className="alert alert-success" role="status">
+              <IconCheck size={16} /> {testNotice}
+            </div>
+          )}
+          {testError && <div className="form-error" role="alert">{testError}</div>}
+        </div>
+      </fieldset>
 
       {error && <div className="form-error" role="alert">{error}</div>}
       {notice && (

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { currentAuthor } from "@/lib/auth";
 import { isAdmin } from "@/lib/data";
+import { activeEmailProvider } from "@/lib/email";
 import { getSiteSettings } from "@/lib/settings";
 import { pageMetadata } from "@/lib/seo";
 import { SiteSettingsForm } from "@/components/SiteSettingsForm";
@@ -38,7 +39,7 @@ export default async function SettingsPage() {
     );
   }
 
-  const settings = await getSiteSettings();
+  const [settings, emailProvider] = await Promise.all([getSiteSettings(), activeEmailProvider()]);
 
   return (
     <main>
@@ -60,7 +61,7 @@ export default async function SettingsPage() {
         </div>
 
         <div className="admin-settings">
-          <SiteSettingsForm initialSettings={settings} />
+          <SiteSettingsForm initialSettings={settings} emailProvider={emailProvider} adminEmail={email || ""} />
           <ContentEditor kind="eventos" />
           <ContentEditor kind="predicaciones" />
         </div>
