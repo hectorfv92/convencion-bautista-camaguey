@@ -10,7 +10,7 @@ const csp = [
   "img-src 'self' data: https:",
   "media-src 'self' https:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
   "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
   "object-src 'none'",
   "base-uri 'self'",
@@ -31,6 +31,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  allowedDevOrigins: ["pv-a7526be0afb7-a37l-0ec16649-7e90-4b2f-89eb-e9eb81c91e4e.freebuff.site"],
   async headers() {
     return [
       {

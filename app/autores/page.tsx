@@ -1,4 +1,5 @@
 import { currentAuthor } from "@/lib/auth";
+import { activeEmailProvider } from "@/lib/email";
 import { pageMetadata } from "@/lib/seo";
 import { AuthorArea } from "./AuthorArea";
 
@@ -12,9 +13,10 @@ export const metadata = pageMetadata({
 
 export default async function AuthorPage() {
   const email = await currentAuthor();
+  const provider = await activeEmailProvider();
   return (
     <main>
-      <AuthorArea initialEmail={email} />
+      <AuthorArea initialEmail={email} emailConfigured={Boolean(provider)} />
     </main>
   );
 }
