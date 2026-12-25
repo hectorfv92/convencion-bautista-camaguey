@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Playfair_Display } from "next/font/google";
 import "./globals.css";
 import "./banner.css";
 import { ChurchBanner } from "@/components/ChurchBanner";
@@ -81,6 +82,13 @@ export const viewport: Viewport = {
 // Settings and contact data are read on every request so edits show up at once.
 export const dynamic = "force-dynamic";
 
+const bannerFont = Playfair_Display({
+  subsets: ["latin", "latin-ext"],
+  weight: ["700", "800", "900"],
+  display: "swap",
+  variable: "--font-banner",
+});
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const settings = await getSiteSettings();
   const organizationLd = {
@@ -117,7 +125,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   };
 
   return (
-    <html lang="es-CU">
+    <html lang="es-CU" className={bannerFont.variable}>
       <body>
         <a href="#contenido" className="skip-link">
           Saltar al contenido
