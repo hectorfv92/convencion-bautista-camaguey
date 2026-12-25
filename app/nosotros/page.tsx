@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({
   title: "Nosotros",
   description:
-    "Conoce a la Convención Bautista Camagüey (CBCOr): un distrito de iglesias bautistas comprometidas con el evangelio, la formación de discípulos y el servicio a Camagüey.",
+    "Conoce al distrito misionero Camagüey de la Convención Bautista de Cuba Oriental (CBCOr): iglesias bautistas comprometidas con el evangelio, la formación de discípulos y el servicio a Camagüey.",
   path: "/nosotros",
 });
 
@@ -131,7 +131,7 @@ export default async function AboutPage() {
         <div className="container">
           <div className="cta-band">
             <div>
-              <span className="eyebrow eyebrow-light">CONVENCIÓN BAUTISTA CAMAGÜEY</span>
+              <span className="eyebrow eyebrow-light">CONVENCIÓN BAUTISTA DE CUBA ORIENTAL (CBCOr)</span>
               <h2>¿Buscas una iglesia o tienes una petición de oración?</h2>
               <p>Escríbenos y un miembro del equipo se pondrá en contacto contigo.</p>
             </div>

@@ -28,7 +28,7 @@ export const DEFAULT_SETTINGS = {
   contactCardText:
     "Somos un distrito de iglesias bautistas al servicio de Camagüey. Si buscas una iglesia, tienes una petición de oración o quieres conocer más, escríbenos.",
   aboutIntro:
-    "La Convención Bautista Camagüey (CBCOr) reúne a iglesias comprometidas con la predicación del evangelio, la formación de discípulos y el servicio a la ciudad.",
+    "Somos el distrito misionero Camagüey de la Convención Bautista de Cuba Oriental (CBCOr): un distrito de iglesias comprometidas con la predicación del evangelio, la formación de discípulos y el servicio a la ciudad.",
   aboutHistory:
     "Desde sus inicios, el distrito ha sido un espacio de comunión entre iglesias bautistas de Camagüey. Compartimos la misma fe, el mismo Señor y la misma misión: que cada persona en nuestra ciudad pueda conocer el amor de Dios.\n\nHoy trabajamos juntos en áreas de enseñanza, misiones, jóvenes, familia y acción social. Cada iglesia conserva su identidad y sus dones, y al mismo tiempo camina unida a las demás para fortalecerse.\n\nEste portal nació para compartir lo que Dios hace entre nosotros: artículos, predicaciones, eventos y la vida de nuestras congregaciones en fotos, videos y audios.",
   aboutMission:
@@ -45,6 +45,7 @@ export type SiteSettingKey = keyof typeof DEFAULT_SETTINGS;
 export type SiteSettings = Record<SiteSettingKey, string>;
 
 const KEYS = Object.keys(DEFAULT_SETTINGS) as SiteSettingKey[];
+
 const URL_KEYS: SiteSettingKey[] = ["facebookUrl", "youtubeUrl", "instagramUrl"];
 const CLEARABLE_KEYS: SiteSettingKey[] = [...URL_KEYS, "aboutValues", "teamMembers"];
 

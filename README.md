@@ -10,7 +10,7 @@ Repositorio: https://github.com/hectorfv92/convencion-bautista-camaguey
 - Cloudflare Workers con `@opennextjs/cloudflare`.
 - Base de datos: **Cloudflare D1** (SQLite gestionado) con el binding `DB`.
 - Almacenamiento opcional en Cloudflare R2 para portadas subidas (binding `FILES`).
-- Correo real para códigos de autor y avisos con Resend o proveedores alternativos (Brevo, MailerSend, SendGrid, SMTP2GO, Postmark).
+- Correo real para códigos de autor y avisos con Resend o proveedores alternativos (Brevo, MailerSend, SendGrid, SMTP2GO, Postmark). Si no hay clave de correo, el acceso usa «Sign in with Freebuff» (sin secretos).
 - Hosting del sitio en Freebuff Sites (Cloudflare Workers + D1); también se puede desplegar en Cloudflare con Wrangler.
 
 ## Secciones
@@ -102,7 +102,7 @@ El envío de correo funciona con cualquiera de estos proveedores. Solo hay que c
 
 Se usa el primero que esté configurado, en ese orden. `EMAIL_FROM` debe ser un remitente verificado en el proveedor (Resend permite `onboarding@resend.dev` para pruebas; Brevo permite verificar un solo correo sin dominio propio). En `/panel/ajustes`, sección «Correo», un administrador ve qué proveedor está activo y puede enviar un correo de prueba.
 
-Sin ninguna clave el área de autores no puede iniciar sesión (el código no se muestra en pantalla) y el panel muestra un aviso.
+Sin ninguna clave de correo, el área de autores puede iniciar sesión con «Sign in with Freebuff» (Google, GitHub o Apple a través de Freebuff, sin secretos). El panel muestra el proveedor de correo activo (si lo hay).
 
 En `wrangler.jsonc` (`vars`) define la URL pública del sitio para los buscadores:
 

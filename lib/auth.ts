@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { envValue } from "@/lib/env";
+import { freebuff } from "@/lib/freebuff";
 
 export const SESSION_COOKIE = "author_session";
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -74,7 +75,17 @@ export async function verifySession(token: string | undefined | null): Promise<s
 /** Email of the signed-in author, or "" when there is no valid session. */
 export async function currentAuthor(): Promise<string> {
   const store = await cookies();
-  return verifySession(store.get(SESSION_COOKIE)?.value);
+  const sessionEmail = await verifySession(store.get(SESSION_COOKIE)?.value);
+  if (sessionEmail) return sessionEmail;
+  // Fallback to Sign in with Freebuff (no email provider required).
+  try {
+    const user = await freebuff.getUser();
+    const email = (user?.email || "").trim().toLowerCase();
+    if (email) return email;
+  } catch {
+    // Freebuff not configured or no session; ignore.
+  }
+  return "";
 }
 
 export async function setSessionCookie(email: string): Promise<void> {

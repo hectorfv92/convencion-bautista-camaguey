@@ -21,9 +21,7 @@ export function ChurchBanner() {
         ))}
       </div>
       <div className="church-banner-labels" aria-hidden="true">
-        {CHURCHES.map(({ label }) => (
-          <span key={label}>{label}</span>
-        ))}
+        <span>Camagüey CBCOr</span>
       </div>
     </aside>
   );
