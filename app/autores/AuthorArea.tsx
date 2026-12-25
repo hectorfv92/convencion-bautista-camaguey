@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ARTICLE_CATEGORIES, type Article, type Author, type MediaItem } from "@/lib/data";
 import { formatShortDate } from "@/lib/format";
 import { IconCheck, IconLogOut, IconPencil, IconPlus, IconTrash, IconUser, IconX } from "@/components/icons";
+import { SignInWithFreebuff } from "@freebuff/auth/react";
 
 type FormState = {
   id: string;
@@ -41,7 +42,7 @@ function emptyForm(author = ""): FormState {
 
 type Tab = "articulos" | "revision" | "media" | "autores";
 
-export function AuthorArea({ initialEmail }: { initialEmail: string }) {
+export function AuthorArea({ initialEmail, emailConfigured = true }: { initialEmail: string; emailConfigured?: boolean }) {
   const [email, setEmail] = useState(initialEmail);
   const [role, setRole] = useState<string>("");
   const [step, setStep] = useState<"email" | "code">("email");
@@ -244,6 +245,7 @@ export function AuthorArea({ initialEmail }: { initialEmail: string }) {
 
   async function signOut() {
     await fetch("/api/autores/salir", { method: "POST" }).catch(() => null);
+    await fetch("/auth/freebuff/signout", { method: "POST" }).catch(() => null);
     setEmail("");
     setRole("");
     setArticles([]);
@@ -509,29 +511,41 @@ export function AuthorArea({ initialEmail }: { initialEmail: string }) {
 
           {step === "email" ? (
             <>
-              <h1>Ingresa con tu correo para escribir y administrar tus artículos.</h1>
-              <p className="auth-sub">
-                Te enviaremos un código de 6 dígitos para verificar tu identidad. No necesitas contraseña.
-              </p>
-              <form className="auth-form" onSubmit={sendCode}>
-                <div className="field">
-                  <label htmlFor="author-email">Correo electrónico</label>
-                  <input
-                    id="author-email"
-                    type="email"
-                    required
-                    placeholder="nombre@correo.com"
-                    autoComplete="email"
-                    value={inputEmail}
-                    onChange={(event) => setInputEmail(event.target.value)}
-                  />
-                </div>
-                {error && <div className="form-error">{error}</div>}
-                <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={loading}>
-                  {loading ? "Enviando…" : "Enviar código de 6 dígitos"}
-                </button>
-              </form>
+              <h1>Ingresa para escribir y administrar tus artículos.</h1>
+              {emailConfigured ? (
+                <>
+                  <p className="auth-sub">
+                    Te enviaremos un código de 6 dígitos para verificar tu identidad. No necesitas contraseña.
+                  </p>
+                  <form className="auth-form" onSubmit={sendCode}>
+                    <div className="field">
+                      <label htmlFor="author-email">Correo electrónico</label>
+                      <input
+                        id="author-email"
+                        type="email"
+                        required
+                        placeholder="nombre@correo.com"
+                        autoComplete="email"
+                        value={inputEmail}
+                        onChange={(event) => setInputEmail(event.target.value)}
+                      />
+                    </div>
+                    {error && <div className="form-error">{error}</div>}
+                    <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={loading}>
+                      {loading ? "Enviando…" : "Enviar código de 6 dígitos"}
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <p className="auth-sub">
+                  No hay correo configurado en el sitio. Inicia sesión con tu cuenta Freebuff (Google, GitHub o Apple).
+                </p>
+              )}
               <p className="auth-foot">El acceso es solo para autores y colaboradores del distrito.</p>
+              <div style={{ marginTop: 16, textAlign: "center" }}>
+                <p className="hint" style={{ marginBottom: 8 }}>O inicia sesión con tu cuenta Freebuff:</p>
+                <SignInWithFreebuff returnTo="/autores" />
+              </div>
             </>
           ) : (
             <>
