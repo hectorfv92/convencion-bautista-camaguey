@@ -8,8 +8,12 @@ type Env = {
 };
 
 export async function getEnv(): Promise<Env> {
-  const { env } = await getCloudflareContext({ async: true });
-  return env as unknown as Env;
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    return (env as unknown as Env) ?? { DB: null, FILES: null };
+  } catch {
+    return { DB: null, FILES: null };
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -494,7 +498,8 @@ async function seedIfEmpty(db: any, table: string, rows: Record<string, unknown>
 }
 
 async function ensureSchema(env: Env) {
-  const db = env.DB;
+  const db = env?.DB;
+  if (!db) return;
   await db.batch([
     db
       .prepare(
@@ -1135,7 +1140,7 @@ export async function adminEmails(): Promise<string[]> {
   const raw = String(env?.ADMIN_EMAIL || env?.ADMIN_EMAILS || "").trim();
   if (!raw) return [];
   return raw
-    .split(/[,;]/)
+    .split(/[,;\s]+/)
     .map((item: string) => item.trim().toLowerCase())
     .filter(Boolean);
 }

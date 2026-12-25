@@ -82,7 +82,10 @@ export async function DELETE(request: Request) {
   if (!id) return Response.json({ error: "Falta la predicación." }, { status: 400, headers: noStore });
   try {
     const db = (await getEnv()).DB;
-    await db.prepare(`DELETE FROM sermons WHERE id = ?`).bind(id).run();
+    const result = await db.prepare(`DELETE FROM sermons WHERE id = ?`).bind(id).run();
+    if (Number(result?.meta?.changes ?? 0) === 0) {
+      return Response.json({ error: "No se encontró la predicación." }, { status: 404, headers: noStore });
+    }
     return Response.json({ ok: true }, { headers: noStore });
   } catch {
     return Response.json({ error: "No se pudo eliminar la predicación." }, { status: 500, headers: noStore });

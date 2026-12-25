@@ -60,7 +60,15 @@ export async function POST(request: Request) {
       return Response.json({ error: policyError }, { status: 400, headers: noStore });
     }
     const author = await addAuthor(targetEmail, name || username, role);
-    await setAuthorPassword(targetEmail, await hashPassword(password));
+    const stored = await setAuthorPassword(targetEmail, await hashPassword(password));
+    if (!stored) {
+      try {
+        await removeAuthor(targetEmail);
+      } catch {
+        // Best-effort cleanup.
+      }
+      return Response.json({ error: "No se pudo guardar la contraseña." }, { status: 500, headers: noStore });
+    }
     return Response.json({ author }, { status: 201, headers: noStore });
   }
 
