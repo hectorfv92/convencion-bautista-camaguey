@@ -10,7 +10,8 @@ Repositorio: https://github.com/hectorfv92/convencion-bautista-camaguey
 - Cloudflare Workers con `@opennextjs/cloudflare`.
 - Base de datos: **Cloudflare D1** (SQLite gestionado) con el binding `DB`.
 - Almacenamiento opcional en Cloudflare R2 para portadas subidas (binding `FILES`).
-- Correo real para códigos de autor con Resend.
+- Correo real para códigos de autor y avisos con Resend o proveedores alternativos (Brevo, MailerSend, SendGrid, SMTP2GO, Postmark).
+- Hosting del sitio en Freebuff Sites (Cloudflare Workers + D1); también se puede desplegar en Cloudflare con Wrangler.
 
 ## Secciones
 
@@ -33,7 +34,7 @@ Repositorio: https://github.com/hectorfv92/convencion-bautista-camaguey
 - `reviewer`: además revisa y aprueba, rechaza o devuelve a borrador artículos pendientes.
 - `admin`: además gestiona la lista de autores.
 
-La sesión usa una cookie firmada (HMAC-SHA256) con el secreto `SESSION_SECRET`. No hay secreto de respaldo: si falta `SESSION_SECRET`, la app falla cerrada (no firma ni acepta sesiones y el inicio de sesión responde 503 sin gastar el código). El correo de acceso se envía con Resend; nunca se devuelve en la respuesta.
+La sesión usa una cookie firmada (HMAC-SHA256) con el secreto `SESSION_SECRET`. No hay secreto de respaldo: si falta `SESSION_SECRET`, la app falla cerrada (no firma ni acepta sesiones y el inicio de sesión responde 503 sin gastar el código). El código de acceso se envía por correo con el proveedor configurado (ver «Correo»); nunca se devuelve en la respuesta.
 
 ### Ajustes del sitio y contenido editable
 
@@ -54,7 +55,7 @@ Cuando un artículo pasa a publicado (al aprobarlo o al guardarlo un revisor/adm
 - Todos los autores con rol `reviewer` o `admin`
 - El autor del artículo
 
-Requiere `RESEND_API_KEY`. Si el correo falla, la publicación no se bloquea. No se envuelve el artículo en la notificación: solo el resumen y el enlace.
+Requiere un proveedor de correo configurado (ver «Correo»). Si el correo falla, la publicación no se bloquea. No se envuelve el artículo en la notificación: solo el resumen y el enlace.
 
 Si no se define `ADMIN_EMAIL`, el primer correo que inicia sesión cuando aún no hay autores queda como administrador. En producción conviene definir `ADMIN_EMAIL` y `SESSION_SECRET`.
 
@@ -81,11 +82,27 @@ Al primer acceso, la aplicación carga los datos de ejemplo si las tablas están
 
 ```sh
 npx wrangler secret put SESSION_SECRET     # cadena aleatoria larga; firma la cookie de sesión
-npx wrangler secret put RESEND_API_KEY     # clave de https://resend.com
 npx wrangler secret put EMAIL_FROM         # remitente verificado, p. ej. "CBCOr <info@tu-dominio.org>"
 npx wrangler secret put ADMIN_EMAIL        # correos administradores separados por coma
 npx wrangler secret put NOTIFY_EMAIL       # correos extra que reciben avisos de nueva publicación (opcional)
 ```
+
+### Correo
+
+El envío de correo funciona con cualquiera de estos proveedores. Solo hay que configurar **una** clave como secreto del Worker (en Freebuff Sites: Sites → Secrets; con Wrangler: `npx wrangler secret put ...`):
+
+| Proveedor | Variable |
+| --- | --- |
+| Resend | `RESEND_API_KEY` |
+| Brevo | `BREVO_API_KEY` |
+| MailerSend | `MAILERSEND_API_KEY` |
+| SendGrid | `SENDGRID_API_KEY` |
+| SMTP2GO | `SMTP2GO_API_KEY` |
+| Postmark | `POSTMARK_SERVER_TOKEN` |
+
+Se usa el primero que esté configurado, en ese orden. `EMAIL_FROM` debe ser un remitente verificado en el proveedor (Resend permite `onboarding@resend.dev` para pruebas; Brevo permite verificar un solo correo sin dominio propio). En `/panel/ajustes`, sección «Correo», un administrador ve qué proveedor está activo y puede enviar un correo de prueba.
+
+Sin ninguna clave el área de autores no puede iniciar sesión (el código no se muestra en pantalla) y el panel muestra un aviso.
 
 En `wrangler.jsonc` (`vars`) define la URL pública del sitio para los buscadores:
 
@@ -93,11 +110,17 @@ En `wrangler.jsonc` (`vars`) define la URL pública del sitio para los buscadore
 "vars": { "NEXT_PUBLIC_SITE_URL": "https://tu-dominio.org" }
 ```
 
-Sin `RESEND_API_KEY` el área de autores no puede iniciar sesión (el código no se muestra en pantalla).
-
 Para portadas subidas como archivo (opcional): crea el bucket con `npx wrangler r2 bucket create distrito-bautista-files` y descomenta el bloque `r2_buckets` en `wrangler.jsonc`. Sin R2, usa un enlace de imagen como portada.
 
-## Despliegue en Cloudflare Workers (plan gratis)
+## Despliegue
+
+### Freebuff Sites (recomendado)
+
+El sitio usa la configuración de Freebuff Sites (`freebuff.wrangler.jsonc` y `freebuff-site.json`) con D1 y R2 gestionados. La tabla `site_settings` (`migrations/0003_settings.sql`) se crea sola al primer uso, igual que el resto del esquema (`lib/data.ts`).
+
+Los secretos (`SESSION_SECRET`, `ADMIN_EMAIL`, la clave de correo y `EMAIL_FROM`) se configuran en Sites → Secrets.
+
+### Cloudflare Workers propio (plan gratis)
 
 ```sh
 npm install
