@@ -1,18 +1,10 @@
-import { currentAuthor, forbiddenCrossOrigin, isSameOrigin } from "@/lib/auth";
-import { getEnv, isAdmin, listSermons } from "@/lib/data";
+import { requireAdmin } from "@/lib/api-auth";
+import { getEnv, listSermons } from "@/lib/data";
 import { isSafeUrl, slugify, toIsoDate } from "@/lib/format";
 import { readJsonBody } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 const noStore = { "Cache-Control": "private, no-store" };
-
-async function requireAdmin(request?: Request): Promise<Response | null> {
-  if (request && !isSameOrigin(request)) return forbiddenCrossOrigin();
-  const email = await currentAuthor();
-  if (!email) return Response.json({ error: "Inicia sesión." }, { status: 401, headers: noStore });
-  if (!(await isAdmin(email))) return Response.json({ error: "Sin permiso." }, { status: 403, headers: noStore });
-  return null;
-}
 
 export async function GET() {
   const denied = await requireAdmin();

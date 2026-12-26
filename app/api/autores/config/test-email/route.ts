@@ -1,7 +1,7 @@
-import { currentAuthor, forbiddenCrossOrigin, isSameOrigin } from "@/lib/auth";
-import { isAdmin } from "@/lib/data";
+import { requireAdmin } from "@/lib/api-auth";
+import { currentAuthor } from "@/lib/auth";
 import { activeEmailProvider, sendEmail } from "@/lib/email";
-import { EMAIL_PATTERN, normalizeEmail, readJsonBody } from "@/lib/http";
+import { isValidEmail, normalizeEmail, readJsonBody } from "@/lib/http";
 import { SITE_NAME } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -9,10 +9,9 @@ const noStore = { "Cache-Control": "private, no-store" };
 
 /** Admin-only test: sends a test email with the configured provider. */
 export async function POST(request: Request) {
-  if (!isSameOrigin(request)) return forbiddenCrossOrigin();
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
   const email = await currentAuthor();
-  if (!email) return Response.json({ error: "Inicia sesión." }, { status: 401, headers: noStore });
-  if (!(await isAdmin(email))) return Response.json({ error: "Sin permiso." }, { status: 403, headers: noStore });
 
   const provider = await activeEmailProvider();
   if (!provider) {
@@ -27,7 +26,7 @@ export async function POST(request: Request) {
 
   const body = await readJsonBody(request, 2_000);
   const to = normalizeEmail(body?.to) || email;
-  if (!EMAIL_PATTERN.test(to)) {
+  if (!isValidEmail(to)) {
     return Response.json({ error: "Escribe un correo de destino válido." }, { status: 400, headers: noStore });
   }
 

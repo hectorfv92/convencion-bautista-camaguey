@@ -42,11 +42,6 @@ export function isValidEmail(value: string): boolean {
   return true;
 }
 
-/** Kept for compatibility with existing imports; use isValidEmail for new code. */
-export const EMAIL_PATTERN = {
-  test: (value: string) => isValidEmail(value),
-};
-
 export function normalizeEmail(value: unknown): string {
   return String(value ?? "")
     .trim()

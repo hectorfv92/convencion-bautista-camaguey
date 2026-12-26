@@ -147,6 +147,8 @@ Todas las páginas muestran arriba un banner fijo con las tres iglesias principa
 
 El banner usa el estilo editorial del sitio: cielo cálido de amanecer, iglesias asentadas en una misma línea de suelo, rótulo en la franja superior con filetes finos y grano sutil. Mide 172 px en escritorio, 148 px en tableta y 118 px en móvil (`--banner-h` en `app/banner.css`). Los desplazamientos fijos del encabezado y las barras laterales usan esa variable. La skill de cuenta `banner-svg-editorial` reúne las reglas de composición, luz, paleta y verificación para futuras mejoras.
 
+La skill de cuenta `codigo-claro` reúne las reglas para simplificar y hacer legible el código: nombres claros, funciones cortas, menos duplicación y sin cambios de comportamiento.
+
 ## Seguridad
 
 - Cabeceras HTTP en `next.config.ts`: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, HSTS.

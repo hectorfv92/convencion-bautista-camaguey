@@ -107,8 +107,6 @@ export const ARTICLE_CATEGORIES = [
   "Noticias",
 ] as const;
 
-export const CLIENT_MODULES = ["Artículos", "Predicaciones", "Eventos", "Multimedia", "Miembros"] as const;
-
 /* ------------------------------------------------------------------ */
 /* Seed data                                                           */
 /* ------------------------------------------------------------------ */
@@ -577,17 +575,6 @@ async function ensureSchema(env: Env) {
       .bind(),
     db
       .prepare(
-        `CREATE TABLE IF NOT EXISTS author_codes (
-          email TEXT PRIMARY KEY,
-          code TEXT NOT NULL,
-          expires_at INTEGER NOT NULL,
-          attempts INTEGER NOT NULL DEFAULT 0,
-          sent_at INTEGER NOT NULL DEFAULT 0
-        )`,
-      )
-      .bind(),
-    db
-      .prepare(
         `CREATE TABLE IF NOT EXISTS site_settings (
           id TEXT PRIMARY KEY,
           value TEXT NOT NULL,
@@ -619,11 +606,7 @@ async function ensureSchema(env: Env) {
   } catch {
     // Column already exists.
   }
-  for (const sql of [
-    "ALTER TABLE author_codes ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0",
-    "ALTER TABLE author_codes ADD COLUMN sent_at INTEGER NOT NULL DEFAULT 0",
-    "ALTER TABLE authors ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''",
-  ]) {
+  for (const sql of ["ALTER TABLE authors ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''"]) {
     try {
       await db.prepare(sql).run();
     } catch {
@@ -753,12 +736,6 @@ export async function listPendingArticles(): Promise<Article[]> {
   return ((results ?? []) as any[]).map(rowToArticle);
 }
 
-export async function listAllArticles(): Promise<Article[]> {
-  const db = await getDb();
-  const { results } = await db.prepare(`SELECT * FROM articles ORDER BY created_at DESC`).all();
-  return ((results ?? []) as any[]).map(rowToArticle);
-}
-
 export async function getArticle(id: string): Promise<Article | null> {
   const db = await getDb();
   const row = await db.prepare(`SELECT * FROM articles WHERE id = ?`).bind(id).first();
@@ -865,12 +842,6 @@ export async function updateArticle(input: ArticleInput & { id: string }): Promi
 export async function deleteArticle(id: string, email: string): Promise<boolean> {
   const db = await getDb();
   const result = await db.prepare(`DELETE FROM articles WHERE id = ? AND author_email = ?`).bind(id, email).run();
-  return Number(result?.meta?.changes ?? 0) > 0;
-}
-
-export async function deleteArticleAny(id: string): Promise<boolean> {
-  const db = await getDb();
-  const result = await db.prepare(`DELETE FROM articles WHERE id = ?`).bind(id).run();
   return Number(result?.meta?.changes ?? 0) > 0;
 }
 
@@ -1145,18 +1116,6 @@ export async function adminEmails(): Promise<string[]> {
     .filter(Boolean);
 }
 
-export async function isAuthorOrAdmin(email: string): Promise<boolean> {
-  const normalized = email.trim().toLowerCase();
-  if (!normalized) return false;
-  if ((await adminEmails()).includes(normalized)) return true;
-  const author = await getAuthor(normalized);
-  if (author) return true;
-  // Bootstrap: if no authors exist yet, allow the first user.
-  const db = await getDb();
-  const count = await db.prepare(`SELECT COUNT(*) AS n FROM authors`).first();
-  return !count || Number(count.n) === 0;
-}
-
 export async function isReviewerOrAdmin(email: string): Promise<boolean> {
   const normalized = email.trim().toLowerCase();
   if (!normalized) return false;
@@ -1224,29 +1183,3 @@ export async function deleteMedia(id: string, email: string): Promise<boolean> {
   return Number(result?.meta?.changes ?? 0) > 0;
 }
 
-/* ------------------------------------------------------------------ */
-/* Author email codes (simulated)                                      */
-/* ------------------------------------------------------------------ */
-
-const CODE_TTL_MS = 15 * 60 * 1000;
-
-export async function saveAuthorCode(email: string, code: string): Promise<void> {
-  const db = await getDb();
-  await db
-    .prepare(
-      `INSERT INTO author_codes (email, code, expires_at) VALUES (?, ?, ?)
-       ON CONFLICT(email) DO UPDATE SET code = excluded.code, expires_at = excluded.expires_at`,
-    )
-    .bind(email, code, Date.now() + CODE_TTL_MS)
-    .run();
-}
-
-export async function verifyAuthorCode(email: string, code: string): Promise<boolean> {
-  const db = await getDb();
-  const row = await db.prepare(`SELECT code, expires_at FROM author_codes WHERE email = ?`).bind(email).first();
-  if (!row) return false;
-  if (Number(row.expires_at) < Date.now()) return false;
-  if (String(row.code) !== code) return false;
-  await db.prepare(`DELETE FROM author_codes WHERE email = ?`).bind(email).run();
-  return true;
-}

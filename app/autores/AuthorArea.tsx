@@ -6,6 +6,7 @@ import { ARTICLE_CATEGORIES, type Article, type Author, type MediaItem } from "@
 import { formatShortDate } from "@/lib/format";
 import { videoPreview } from "@/lib/media";
 import { IconCheck, IconLogOut, IconPencil, IconTrash, IconUser } from "@/components/icons";
+import { AuthorLogin, type SignedInAuthor } from "./AuthorLogin";
 
 type FormState = {
   id: string;
@@ -89,10 +90,6 @@ function MediaUrlPreview({ type, url }: { type: string; url: string }) {
 export function AuthorArea({ initialEmail, authError = "" }: { initialEmail: string; authError?: string }) {
   const [email, setEmail] = useState(initialEmail);
   const [role, setRole] = useState<string>("");
-  const [localUser, setLocalUser] = useState("");
-  const [localPassword, setLocalPassword] = useState("");
-  const [localError, setLocalError] = useState("");
-  const [localLoading, setLocalLoading] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -176,8 +173,6 @@ export function AuthorArea({ initialEmail, authError = "" }: { initialEmail: str
     }
   }, []);
 
-  // Pending articles: fetch via search? We'll fetch all articles list endpoint not available for pending. Add client fetch to a new route? 
-  // Instead, fetch pending from a simple endpoint by filtering /api/autores/articulos? No. We'll create pending list by calling a new route /api/autores/pendientes.
   const loadPendingArticles = useCallback(async () => {
     try {
       const res = await fetch("/api/autores/pendientes", { cache: "no-store" });
@@ -204,36 +199,15 @@ export function AuthorArea({ initialEmail, authError = "" }: { initialEmail: str
     if (role === "admin") void loadAuthors();
   }, [email, role, loadPendingArticles, loadAuthors]);
 
-  /* ---------------- Local sign in ---------------- */
+  /* ---------------- Sesión ---------------- */
 
-  async function localSignIn(event: React.FormEvent) {
-    event.preventDefault();
-    setNotice("");
-    setLocalError("");
-    setLocalLoading(true);
-    try {
-      const response = await fetch("/api/autores/local", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier: localUser.trim(), password: localPassword }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        setLocalError(data.error || "No se pudo iniciar sesión.");
-        setLocalLoading(false);
-        return;
-      }
-      const loggedEmail = data.email || "admim@local.cbcor";
-      setEmail(loggedEmail);
-      setRole(data.role || "author");
-      setLocalUser("");
-      setLocalPassword("");
-      setForm(emptyForm(data.name || loggedEmail.split("@")[0]));
-      setNotice(`Sesión iniciada como ${data.name || loggedEmail.split("@")[0]}.`);
-    } catch {
-      setLocalError("No hay conexión con el servidor. Intenta de nuevo.");
-    }
-    setLocalLoading(false);
+  function handleSignedIn(data: SignedInAuthor) {
+    const loggedEmail = data.email || "admim@local.cbcor";
+    const name = data.name || loggedEmail.split("@")[0];
+    setEmail(loggedEmail);
+    setRole(data.role || "author");
+    setForm(emptyForm(name));
+    setNotice(`Sesión iniciada como ${name}.`);
   }
 
   async function changePassword(event: React.FormEvent) {
@@ -529,62 +503,11 @@ export function AuthorArea({ initialEmail, authError = "" }: { initialEmail: str
     }
   }
 
-  /* ---------------- Render: verification ---------------- */
-
   if (!email) {
-    return (
-      <section className="auth-wrap">
-        <div className="auth-shell">
-          <aside className="auth-brand">
-            <span className="eyebrow eyebrow-light">Área de autores</span>
-            <blockquote>
-              «La cosecha es abundante, pero los trabajadores son pocos.»
-              <cite>Lucas 10:2</cite>
-            </blockquote>
-            <p>Convención Bautista de Camagüey · CBCOr</p>
-          </aside>
-          <div className="auth-panel">
-            <span className="eyebrow">Acceso privado</span>
-            <h1>Ingresa para escribir y administrar tus artículos.</h1>
-            {authError && <div className="form-error" role="alert">{authError}</div>}
-            <p className="auth-sub">Entra con tu usuario y contraseña.</p>
-            <form className="auth-form" onSubmit={localSignIn}>
-              <div className="field">
-                <label htmlFor="local-user">Usuario</label>
-                <input
-                  id="local-user"
-                  type="text"
-                  required
-                  autoComplete="username"
-                  placeholder="admim"
-                  value={localUser}
-                  onChange={(event) => setLocalUser(event.target.value)}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="local-password">Contraseña</label>
-                <input
-                  id="local-password"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={localPassword}
-                  onChange={(event) => setLocalPassword(event.target.value)}
-                />
-              </div>
-              {localError && <div className="form-error" role="alert">{localError}</div>}
-              <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={localLoading}>
-                {localLoading ? "Entrando…" : "Entrar con usuario y contraseña"}
-              </button>
-            </form>
-            <p className="auth-foot">El acceso es solo para autores y colaboradores del distrito.</p>
-          </div>
-        </div>
-      </section>
-    );
+    return <AuthorLogin authError={authError} onSignedIn={handleSignedIn} />;
   }
 
-  /* ---------------- Render: author panel ---------------- */
+  /* ---------------- Panel de autor ---------------- */
 
   const isReviewer = role === "reviewer" || role === "admin";
   const isAdmin = role === "admin";
