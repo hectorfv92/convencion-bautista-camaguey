@@ -10,7 +10,7 @@ Repositorio: https://github.com/hectorfv92/convencion-bautista-camaguey
 - Cloudflare Workers con `@opennextjs/cloudflare`.
 - Base de datos: **Cloudflare D1** (SQLite gestionado) con el binding `DB`.
 - Almacenamiento opcional en Cloudflare R2 para portadas subidas (binding `FILES`).
-- Correo real para códigos de autor y avisos con Resend o proveedores alternativos (Brevo, MailerSend, SendGrid, SMTP2GO, Postmark). El área de autores también permite iniciar sesión con Google (OAuth 2.0).
+- Correo real para avisos de publicación con Resend o proveedores alternativos (Brevo, MailerSend, SendGrid, SMTP2GO, Postmark).
 - Hosting del sitio en Freebuff Sites (Cloudflare Workers + D1); también se puede desplegar en Cloudflare con Wrangler.
 
 ## Secciones
@@ -34,27 +34,18 @@ Repositorio: https://github.com/hectorfv92/convencion-bautista-camaguey
 - `reviewer`: además revisa y aprueba, rechaza o devuelve a borrador artículos pendientes.
 - `admin`: además gestiona la lista de autores.
 
-La sesión usa una cookie firmada (HMAC-SHA256) con el secreto `SESSION_SECRET`. No hay secreto de respaldo: si falta `SESSION_SECRET`, la app falla cerrada (no firma ni acepta sesiones y el inicio de sesión responde 503 sin gastar el código). El acceso al área de autores admite dos formas: un código de 6 dígitos enviado por correo (si hay proveedor configurado) o **Iniciar sesión con Google** (OAuth 2.0). Ambas crean la misma sesión. El código de acceso nunca se devuelve en la respuesta.
+La sesión usa una cookie firmada (HMAC-SHA256) con el secreto `SESSION_SECRET`. No hay secreto de respaldo: si falta `SESSION_SECRET`, la app falla cerrada (no firma ni acepta sesiones y el inicio de sesión responde 503). El acceso al área de autores es **solo local**: todos entran en `/autores` con usuario y contraseña.
 
-### Inicio de sesión con Google
+### Cuentas locales
 
-1. Entra en [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials) y crea un **ID de cliente OAuth 2.0** de tipo «Aplicación web» (si es la primera vez, configura la pantalla de consentimiento OAuth).
-2. En **URI de redirección autorizados** agrega `https://tu-dominio.org/api/autores/google/callback` (y la URL de preview si la usas, p. ej. `https://tu-sitio-preview.freebuff.site/api/autores/google/callback`).
-3. Guarda `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` como secretos (en Freebuff Sites: Sites → Secrets; con Wrangler: `npx wrangler secret put ...`).
+El sitio incluye la cuenta local de administrador `admim` (identificador interno `admim@local.cbcor`). Se entra en `/autores` con usuario y contraseña.
 
-Solo pueden entrar con Google los correos registrados como autores o en `ADMIN_EMAIL`. El botón «Iniciar sesión con Google» aparece siempre en `/autores`; el formulario de código por correo se muestra además cuando hay un proveedor de correo configurado.
-
-### Cuentas locales (sin Google)
-
-El sitio incluye la cuenta local de administrador `admim` (identificador interno `admim@local.cbcor`). No usa Google ni correo: se entra en `/autores` con usuario y contraseña.
-
-- **Contraseña inicial de `admim`: `111000`.** Se recomienda cambiarla al entrar en la pestaña **Cuenta**. La contraseña no se guarda en texto plano: la base de datos solo guarda un hash PBKDF2-SHA256 (100 000 iteraciones, sal aleatoria por contraseña).
-- Un administrador puede crear más cuentas sin Google en `/autores` → pestaña **Autores** → «Usuario y contraseña (sin Google)». El usuario se guarda como `<usuario>@local.cbcor`.
-- Las contraseñas nuevas deben tener al menos 8 caracteres e incluir una letra y un número. La contraseña se guarda cifrada (PBKDF2-SHA256).
+- La contraseña de `admim` se cambia al entrar en la pestaña **Cuenta**. La contraseña no se guarda en texto plano: la base de datos solo guarda un hash PBKDF2-SHA256 (100 000 iteraciones, sal aleatoria por contraseña).
+- Un administrador puede crear más cuentas locales en `/autores` → pestaña **Autores** → «Crear cuenta local». El usuario se guarda como `<usuario>@local.cbcor`.
+- Las contraseñas deben tener al menos 8 caracteres e incluir una letra y un número. La contraseña se guarda cifrada (PBKDF2-SHA256).
 - Cada persona puede cambiar su contraseña en la pestaña **Cuenta**.
 - La cuenta `admim` siempre tiene rol `admin`, se crea sola en la base de datos y no se puede quitar. El sistema impide quitar al último administrador.
 - El acceso tiene límite de intentos fallidos por conexión (8 cada 10 minutos).
-- La antigua variable `LOCAL_ADMIN_PASSWORD` ya no se usa.
 
 ### Ajustes del sitio y contenido editable
 
@@ -102,8 +93,6 @@ Al primer acceso, la aplicación carga los datos de ejemplo si las tablas están
 
 ```sh
 npx wrangler secret put SESSION_SECRET     # cadena aleatoria larga; firma la cookie de sesión
-npx wrangler secret put GOOGLE_CLIENT_ID    # ID de cliente OAuth 2.0 de Google
-npx wrangler secret put GOOGLE_CLIENT_SECRET # secreto del cliente OAuth 2.0 de Google
 npx wrangler secret put EMAIL_FROM         # remitente verificado, p. ej. "CBCOr <info@tu-dominio.org>"
 npx wrangler secret put ADMIN_EMAIL        # correos administradores separados por coma
 npx wrangler secret put NOTIFY_EMAIL       # correos extra que reciben avisos de nueva publicación (opcional)
@@ -124,7 +113,7 @@ El envío de correo funciona con cualquiera de estos proveedores. Solo hay que c
 
 Se usa el primero que esté configurado, en ese orden. `EMAIL_FROM` debe ser un remitente verificado en el proveedor (Resend permite `onboarding@resend.dev` para pruebas; Brevo permite verificar un solo correo sin dominio propio). En `/panel/ajustes`, sección «Correo», un administrador ve qué proveedor está activo y puede enviar un correo de prueba.
 
-Sin ninguna clave de correo, el área de autores se inicia con «Iniciar sesión con Google». El panel muestra el proveedor de correo activo (si lo hay).
+El área de autores no depende del correo: siempre se entra con usuario y contraseña. El panel muestra el proveedor de correo activo (si lo hay).
 
 En `wrangler.jsonc` (`vars`) define la URL pública del sitio para los buscadores:
 
@@ -140,7 +129,7 @@ Para portadas subidas como archivo (opcional): crea el bucket con `npx wrangler 
 
 El sitio usa la configuración de Freebuff Sites (`freebuff.wrangler.jsonc` y `freebuff-site.json`) con D1 y R2 gestionados. La tabla `site_settings` (`migrations/0003_settings.sql`) se crea sola al primer uso, igual que el resto del esquema (`lib/data.ts`).
 
-Los secretos (`SESSION_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAIL`, la clave de correo y `EMAIL_FROM`) se configuran en Sites → Secrets.
+Los secretos (`SESSION_SECRET`, `ADMIN_EMAIL`, la clave de correo y `EMAIL_FROM`) se configuran en Sites → Secrets.
 
 ### Cloudflare Workers propio (plan gratis)
 
@@ -156,13 +145,16 @@ La configuración está en `wrangler.jsonc` y `open-next.config.ts`. El Worker s
 
 Todas las páginas muestran arriba un banner fijo con las tres iglesias principales: 1ra de Céspedes, 1ra de Camagüey y 1ra de Vertientes. Las imágenes son ilustraciones SVG dibujadas a código (`components/ChurchArt.tsx`) a partir de datos investigados de cada iglesia: el templo de madera con dos torres de Céspedes, la fachada de piedra de la I Iglesia Bautista de Camagüey (General Gómez #451, dedicada en 1904) y el templo bautista de Vertientes.
 
+El banner usa el estilo editorial del sitio: cielo cálido de amanecer, iglesias asentadas en una misma línea de suelo, rótulo en la franja superior con filetes finos y grano sutil. Mide 172 px en escritorio, 148 px en tableta y 118 px en móvil (`--banner-h` en `app/banner.css`). Los desplazamientos fijos del encabezado y las barras laterales usan esa variable. La skill de cuenta `banner-svg-editorial` reúne las reglas de composición, luz, paleta y verificación para futuras mejoras.
+
 ## Seguridad
 
 - Cabeceras HTTP en `next.config.ts`: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, HSTS.
 - Consultas SQL siempre con parámetros enlazados (sin concatenar datos del usuario).
 - Validación de URLs (solo `http(s)://` o rutas `/...`), fechas y longitudes en todas las APIs.
 - Protección CSRF: las peticiones que modifican datos deben venir del mismo origen; la cookie de sesión es `httpOnly` y `SameSite=Lax`.
-- Códigos de acceso: vencen en 15 minutos, máximo 5 intentos, espera de 45 segundos entre envíos.
+- Secretos solo en el servidor: las claves se leen con `envValue` (solo servidor), nunca en componentes cliente ni con prefijo `NEXT_PUBLIC_`. `.env` y `.env.*` están en `.gitignore` (solo se versiona `.env.example` vacío).
+- Ajustes y correo de prueba solo para administradores: `/panel/ajustes`, `/api/autores/config` y `/api/autores/config/test-email` exigen sesión con rol `admin` y mismo origen. Nunca muestran el valor de una clave, solo el nombre del proveedor activo.
 - Solo los artículos publicados se muestran al público y en el sitemap.
 
 ## Desarrollo local

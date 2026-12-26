@@ -59,8 +59,8 @@ export async function POST(request: Request) {
     return Response.json({ error: "Escribe tu usuario y tu contraseña." }, { status: 400, headers: noStore });
   }
 
-  // Accept "admim" or the internal address "admim@local.cbcor". Only local
-  // accounts can enter here; other emails must use Google or an email code.
+  // Accept "admim" or the internal address "admim@local.cbcor".
+  // Every account is local and signs in with username and password.
   const email = rawIdentifier.includes("@") ? rawIdentifier : localAccountEmail(normalizeUsername(rawIdentifier));
   const account = isLocalAccountEmail(email) ? await getAuthorAuth(email) : null;
 

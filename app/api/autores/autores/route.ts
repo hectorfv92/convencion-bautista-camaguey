@@ -1,9 +1,8 @@
 import { currentAuthor, forbiddenCrossOrigin, isSameOrigin } from "@/lib/auth";
 import { addAuthor, getAuthor, getAuthorAuth, isAdmin, listAuthors, removeAuthor, setAuthorPassword } from "@/lib/data";
-import { isValidEmail, normalizeEmail, readJsonBody } from "@/lib/http";
+import { normalizeEmail, readJsonBody } from "@/lib/http";
 import {
   LOCAL_ADMIN_EMAIL,
-  isLocalAccountEmail,
   isValidUsername,
   localAccountEmail,
   normalizeUsername,
@@ -37,51 +36,36 @@ export async function POST(request: Request) {
     return Response.json({ error: "Rol no válido." }, { status: 400, headers: noStore });
   }
 
-  // Local account: username + password, no Google and no mailbox.
-  const rawUsername = body.username;
-  if (rawUsername !== undefined && String(rawUsername).trim() !== "") {
-    const username = normalizeUsername(rawUsername);
-    const password = String(body.password ?? "");
-    if (!isValidUsername(username)) {
-      return Response.json(
-        {
-          error:
-            "Usuario no válido. Usa de 3 a 32 letras minúsculas, números, punto, guion o guion bajo. No uses admin, root, system, cbcor ni local.",
-        },
-        { status: 400, headers: noStore },
-      );
-    }
-    const targetEmail = localAccountEmail(username);
-    if (await getAuthorAuth(targetEmail)) {
-      return Response.json({ error: "Ese usuario ya existe." }, { status: 409, headers: noStore });
-    }
-    const policyError = passwordPolicyError(password, username);
-    if (policyError) {
-      return Response.json({ error: policyError }, { status: 400, headers: noStore });
-    }
-    const author = await addAuthor(targetEmail, name || username, role);
-    const stored = await setAuthorPassword(targetEmail, await hashPassword(password));
-    if (!stored) {
-      try {
-        await removeAuthor(targetEmail);
-      } catch {
-        // Best-effort cleanup.
-      }
-      return Response.json({ error: "No se pudo guardar la contraseña." }, { status: 500, headers: noStore });
-    }
-    return Response.json({ author }, { status: 201, headers: noStore });
+  // Every account is local: username + password.
+  const username = normalizeUsername(body.username);
+  const password = String(body.password ?? "");
+  if (!isValidUsername(username)) {
+    return Response.json(
+      {
+        error:
+          "Usuario no válido. Usa de 3 a 32 letras minúsculas, números, punto, guion o guion bajo. No uses admin, root, system, cbcor ni local.",
+      },
+      { status: 400, headers: noStore },
+    );
   }
-
-  // Email account: signs in with Google or with a code sent by email.
-  const targetEmail = normalizeEmail(body.email);
-  if (isLocalAccountEmail(targetEmail)) {
-    return Response.json({ error: "Para crear una cuenta sin Google usa el formulario de usuario y contraseña." }, { status: 400, headers: noStore });
+  const targetEmail = localAccountEmail(username);
+  if (await getAuthorAuth(targetEmail)) {
+    return Response.json({ error: "Ese usuario ya existe." }, { status: 409, headers: noStore });
   }
-  if (!isValidEmail(targetEmail)) {
-    return Response.json({ error: "Correo inválido." }, { status: 400, headers: noStore });
+  const policyError = passwordPolicyError(password, username);
+  if (policyError) {
+    return Response.json({ error: policyError }, { status: 400, headers: noStore });
   }
-
-  const author = await addAuthor(targetEmail, name || targetEmail.split("@")[0], role);
+  const author = await addAuthor(targetEmail, name || username, role);
+  const stored = await setAuthorPassword(targetEmail, await hashPassword(password));
+  if (!stored) {
+    try {
+      await removeAuthor(targetEmail);
+    } catch {
+      // Best-effort cleanup.
+    }
+    return Response.json({ error: "No se pudo guardar la contraseña." }, { status: 500, headers: noStore });
+  }
   return Response.json({ author }, { status: 201, headers: noStore });
 }
 

@@ -1,5 +1,5 @@
 /**
- * Password hashing for local accounts (no Google, no email inbox).
+ * Password hashing for local accounts.
  * Uses PBKDF2-HMAC-SHA256 with a random salt per password. The database never
  * stores the plain password.
  */

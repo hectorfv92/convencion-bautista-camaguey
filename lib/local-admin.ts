@@ -1,5 +1,5 @@
 /**
- * Local accounts: username + password, no Google OAuth and no email inbox.
+ * Local accounts: username + password. Every portal account uses this method.
  * Stored in the authors table with synthetic addresses "<username>@local.cbcor".
  * Passwords are stored only as PBKDF2 hashes (see lib/passwords.ts).
  */

@@ -631,7 +631,7 @@ async function ensureSchema(env: Env) {
     }
   }
 
-  // Local administrator account (username "admim", no Google, no email inbox).
+  // Local administrator account (username "admim").
   // The initial password is stored only as a PBKDF2 hash. Existing password
   // changes are kept because the update does not overwrite a non-empty hash.
   await db

@@ -139,19 +139,6 @@ async function sendViaActiveProvider(to: string, subject: string, html: string):
   return active.provider.send(active.key, { from, sender, to, subject, html });
 }
 
-export async function sendAuthorCode(email: string, code: string): Promise<boolean> {
-  const subject = "Tu código de acceso - Convención Bautista Camagüey (CBCOr)";
-  const html = `
-    <div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1e293b">
-      <h2 style="margin:0 0 12px">Código de verificación</h2>
-      <p>Hola, usa este código para ingresar al área de autores del portal de la Convención Bautista Camagüey:</p>
-      <p style="font-size:32px;font-weight:700;letter-spacing:6px;text-align:center;margin:24px 0;color:#ea580c">${code}</p>
-      <p>El código vence en 15 minutos. Si no solicitaste este acceso, ignora este correo.</p>
-    </div>`;
-
-  return sendViaActiveProvider(email, subject, html);
-}
-
 /** Generic transactional email. Returns false when no provider is configured or the send fails. */
 export async function sendEmail(to: string, subject: string, html: string): Promise<boolean> {
   return sendViaActiveProvider(to, subject, html);

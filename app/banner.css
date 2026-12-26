@@ -1,6 +1,7 @@
 /* Fixed church banner (shown on every page) */
 :root {
-  --banner-h: 96px;
+  --banner-h: 172px;
+  --banner-title-h: 46px;
 }
 
 .church-banner {
@@ -9,8 +10,10 @@
   z-index: 70;
   height: var(--banner-h);
   overflow: hidden;
-  background: linear-gradient(180deg, #f9e2cc 0%, #fdeee0 55%, #ead7c1 100%);
-  border-bottom: 1px solid #e5cdb5;
+  background:
+    radial-gradient(ellipse 46% 62% at 50% 84%, rgba(255, 243, 216, 0.95) 0%, rgba(255, 243, 216, 0) 70%),
+    linear-gradient(180deg, #f2dfc7 0%, #f9ecda 48%, #f3e2cb 78%, #e4cfb3 100%);
+  border-bottom: 1px solid #d9be9f;
 }
 
 .church-banner::before {
@@ -19,21 +22,37 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 12px;
-  background: linear-gradient(180deg, #dcc8ad, #c9b191);
+  height: 16px;
+  background: linear-gradient(180deg, #d6bd9c 0%, #c3a37d 40%, #ad8b66 100%);
+  border-top: 1px solid rgba(255, 244, 224, 0.55);
+  z-index: 0;
+}
+
+.church-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .church-banner-scene {
-  position: relative;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   display: flex;
   align-items: flex-end;
-  height: 100%;
+  padding-top: var(--banner-title-h);
 }
 
 .church-banner-church {
   flex: 1 1 0;
   min-width: 0;
   height: 100%;
+  overflow: hidden;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -47,29 +66,43 @@
 
 .church-banner-labels {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto 0;
+  height: var(--banner-title-h);
+  z-index: 2;
   display: flex;
   justify-content: center;
   align-items: center;
+  gap: clamp(10px, 1.4vw, 20px);
   pointer-events: none;
   background: transparent;
 }
 
+.church-banner-labels::before,
+.church-banner-labels::after {
+  content: "";
+  height: 1px;
+  width: clamp(22px, 10vw, 140px);
+  background: linear-gradient(90deg, rgba(154, 117, 79, 0), #a9825c);
+}
+
+.church-banner-labels::after {
+  background: linear-gradient(90deg, #a9825c, rgba(154, 117, 79, 0));
+}
+
 .church-banner-labels span {
   margin: 0;
-  padding: 0 12px;
+  padding: 0 0 0 clamp(0.14em, 0.28vw, 0.3em);
   border-radius: 0;
   background: transparent;
-  color: #0b1120;
+  color: #43301f;
   font-family: var(--font-banner), "Playfair Display", "Georgia", "Palatino Linotype", serif;
-  font-size: clamp(19px, 4.2vw, 64px);
+  font-size: clamp(18px, 2.55vw, 38px);
   font-weight: 700;
-  letter-spacing: clamp(0.05em, 1.1vw, 0.22em);
+  letter-spacing: clamp(0.12em, 0.24vw, 0.26em);
+  text-transform: uppercase;
   line-height: 1;
   white-space: nowrap;
-  text-shadow: 0 1px 2px rgba(255, 247, 237, 0.9),
-    0 2px 14px rgba(255, 247, 237, 0.6);
-  backdrop-filter: none;
+  text-shadow: 0 1px 0 rgba(255, 250, 240, 0.65);
 }
 
 .site-header {
@@ -150,14 +183,38 @@
   }
 }
 
+@media (max-width: 1100px) {
+  :root {
+    --banner-h: 148px;
+    --banner-title-h: 38px;
+  }
+}
+
 @media (max-width: 700px) {
   :root {
-    --banner-h: 66px;
+    --banner-h: 118px;
+    --banner-title-h: 30px;
+  }
+
+  .church-banner::before {
+    height: 10px;
+  }
+
+  .church-banner-labels {
+    gap: 8px;
+  }
+
+  .church-banner-church svg {
+    width: auto;
+    height: 90%;
+    max-width: none;
+    flex-shrink: 0;
   }
 
   .church-banner-labels span {
+    font-size: clamp(12px, 3.4vw, 15px);
     letter-spacing: 0.16em;
-    padding: 0 6px;
+    padding: 0 0 0 0.16em;
   }
 
   .settings-group {

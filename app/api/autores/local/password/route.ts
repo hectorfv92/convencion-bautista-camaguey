@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   if (!email) return Response.json({ error: "Inicia sesión." }, { status: 401, headers: noStore });
   if (!isLocalAccountEmail(email)) {
     return Response.json(
-      { error: "Tu cuenta no usa contraseña. Entra con Google o con un código por correo." },
+      { error: "Esta cuenta no tiene contraseña local." },
       { status: 400, headers: noStore },
     );
   }

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ARTICLE_CATEGORIES, type Article, type Author, type MediaItem } from "@/lib/data";
 import { formatShortDate } from "@/lib/format";
 import { videoPreview } from "@/lib/media";
-import { IconCheck, IconGoogle, IconLogOut, IconPencil, IconPlus, IconTrash, IconUser, IconX } from "@/components/icons";
+import { IconCheck, IconLogOut, IconPencil, IconTrash, IconUser } from "@/components/icons";
 
 type FormState = {
   id: string;
@@ -86,31 +86,13 @@ function MediaUrlPreview({ type, url }: { type: string; url: string }) {
   return null;
 }
 
-export function AuthorArea({
-  initialEmail,
-  emailConfigured = true,
-  localLoginEnabled = false,
-  authError = "",
-}: {
-  initialEmail: string;
-  emailConfigured?: boolean;
-  localLoginEnabled?: boolean;
-  authError?: string;
-}) {
+export function AuthorArea({ initialEmail, authError = "" }: { initialEmail: string; authError?: string }) {
   const [email, setEmail] = useState(initialEmail);
   const [role, setRole] = useState<string>("");
-  const [step, setStep] = useState<"email" | "code">("email");
-  const [inputEmail, setInputEmail] = useState(initialEmail);
-  const [code, setCode] = useState("");
-  const [demoCode, setDemoCode] = useState("");
-  const [info, setInfo] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
   const [localUser, setLocalUser] = useState("");
   const [localPassword, setLocalPassword] = useState("");
   const [localError, setLocalError] = useState("");
   const [localLoading, setLocalLoading] = useState(false);
-  const [hasPassword, setHasPassword] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -140,8 +122,7 @@ export function AuthorArea({
   const [mediaDeleting, setMediaDeleting] = useState("");
 
   const [authors, setAuthors] = useState<Author[]>([]);
-  const [authorMode, setAuthorMode] = useState<"email" | "local">("email");
-  const [authorForm, setAuthorForm] = useState({ email: "", username: "", password: "", name: "", role: "author" });
+  const [authorForm, setAuthorForm] = useState({ username: "", password: "", name: "", role: "author" });
   const [authorError, setAuthorError] = useState("");
   const [authorSaving, setAuthorSaving] = useState(false);
 
@@ -153,7 +134,6 @@ export function AuthorArea({
       const data = await res.json();
       if (data.email) {
         setRole(data.role || "author");
-        setHasPassword(Boolean(data.hasPassword));
       }
     } catch {
       // ignore
@@ -224,78 +204,10 @@ export function AuthorArea({
     if (role === "admin") void loadAuthors();
   }, [email, role, loadPendingArticles, loadAuthors]);
 
-  /* ---------------- Verification ---------------- */
-
-  async function sendCode(event?: React.FormEvent) {
-    event?.preventDefault();
-    setError("");
-    setNotice("");
-    const target = inputEmail.trim().toLowerCase();
-    if (!target) {
-      setError("Escribe tu correo electrónico.");
-      return;
-    }
-    setLoading(true);
-    try {
-      const response = await fetch("/api/autores/codigo", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: target }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        setError(data.error || "No se pudo enviar el código. Intenta de nuevo.");
-        setLoading(false);
-        return;
-      }
-      setStep("code");
-      setCode("");
-      setDemoCode(data.demoCode || "");
-      setInfo("Te enviamos un código de 6 dígitos. Revisa tu correo, incluida la carpeta de spam.");
-    } catch {
-      setError("No hay conexión con el servidor. Intenta de nuevo.");
-    }
-    setLoading(false);
-  }
-
-  async function verifyCode(event: React.FormEvent) {
-    event.preventDefault();
-    setError("");
-    if (!/^\d{6}$/.test(code)) {
-      setError("El código debe tener 6 dígitos.");
-      return;
-    }
-    setLoading(true);
-    try {
-      const response = await fetch("/api/autores/verificar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: inputEmail.trim().toLowerCase(), code }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        setError(data.error || "El código no es correcto o ya expiró.");
-        setLoading(false);
-        return;
-      }
-      setEmail(inputEmail.trim().toLowerCase());
-      setInfo("");
-      setDemoCode("");
-      setStep("email");
-      setCode("");
-      setForm(emptyForm(inputEmail.trim().toLowerCase().split("@")[0]));
-      setCoverFile(null);
-      setCoverPreview("");
-      setNotice("Sesión iniciada. Ya puedes publicar tus artículos.");
-    } catch {
-      setError("No hay conexión con el servidor. Intenta de nuevo.");
-    }
-    setLoading(false);
-  }
+  /* ---------------- Local sign in ---------------- */
 
   async function localSignIn(event: React.FormEvent) {
     event.preventDefault();
-    setError("");
     setNotice("");
     setLocalError("");
     setLocalLoading(true);
@@ -314,13 +226,8 @@ export function AuthorArea({
       const loggedEmail = data.email || "admim@local.cbcor";
       setEmail(loggedEmail);
       setRole(data.role || "author");
-      setHasPassword(true);
       setLocalUser("");
       setLocalPassword("");
-      setStep("email");
-      setCode("");
-      setDemoCode("");
-      setInfo("");
       setForm(emptyForm(data.name || loggedEmail.split("@")[0]));
       setNotice(`Sesión iniciada como ${data.name || loggedEmail.split("@")[0]}.`);
     } catch {
@@ -363,19 +270,10 @@ export function AuthorArea({
     setPasswordSaving(false);
   }
 
-  function useOtherEmail() {
-    setStep("email");
-    setCode("");
-    setInfo("");
-    setDemoCode("");
-    setError("");
-  }
-
   async function signOut() {
     await fetch("/api/autores/salir", { method: "POST" }).catch(() => null);
     setEmail("");
     setRole("");
-    setHasPassword(false);
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
@@ -386,11 +284,6 @@ export function AuthorArea({
     setAuthors([]);
     setNotice("");
     setFormError("");
-    setStep("email");
-    setInputEmail("");
-    setDemoCode("");
-    setInfo("");
-    setCode("");
     resetForm("");
   }
 
@@ -591,26 +484,18 @@ export function AuthorArea({
     event.preventDefault();
     setAuthorError("");
     setNotice("");
-    if (authorMode === "local") {
-      const username = authorForm.username.trim().toLowerCase();
-      if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) {
-        setAuthorError("Usuario no válido. Usa de 3 a 32 letras minúsculas, números, punto, guion o guion bajo.");
-        return;
-      }
-      if (authorForm.password.length < 8 || !/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(authorForm.password) || !/\d/.test(authorForm.password)) {
-        setAuthorError("La contraseña debe tener al menos 8 caracteres e incluir una letra y un número.");
-        return;
-      }
-    } else if (!authorForm.email.trim()) {
-      setAuthorError("Escribe el correo del autor.");
+    const username = authorForm.username.trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) {
+      setAuthorError("Usuario no válido. Usa de 3 a 32 letras minúsculas, números, punto, guion o guion bajo.");
+      return;
+    }
+    if (authorForm.password.length < 8 || !/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(authorForm.password) || !/\d/.test(authorForm.password)) {
+      setAuthorError("La contraseña debe tener al menos 8 caracteres e incluir una letra y un número.");
       return;
     }
     setAuthorSaving(true);
     try {
-      const payload =
-        authorMode === "local"
-          ? { username: authorForm.username.trim().toLowerCase(), password: authorForm.password, name: authorForm.name, role: authorForm.role }
-          : { email: authorForm.email.trim(), name: authorForm.name, role: authorForm.role };
+      const payload = { username, password: authorForm.password, name: authorForm.name, role: authorForm.role };
       const res = await fetch("/api/autores/autores", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -618,12 +503,12 @@ export function AuthorArea({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setAuthorError(data.error || "No se pudo agregar el autor.");
+        setAuthorError(data.error || "No se pudo crear la cuenta.");
       } else {
-        const createdName = authorForm.name.trim() || (authorMode === "local" ? authorForm.username.trim() : authorForm.email.trim());
-        setAuthorForm({ email: "", username: "", password: "", name: "", role: "author" });
+        const createdName = authorForm.name.trim() || username;
+        setAuthorForm({ username: "", password: "", name: "", role: "author" });
         await loadAuthors();
-        setNotice(authorMode === "local" ? `Cuenta local «${createdName}» creada. Ya puede entrar con su usuario y contraseña.` : "Autor agregado.");
+        setNotice(`Cuenta local «${createdName}» creada. Ya puede entrar con su usuario y contraseña.`);
       }
     } catch {
       setAuthorError("No hay conexión con el servidor.");
@@ -659,140 +544,40 @@ export function AuthorArea({
             <p>Convención Bautista de Camagüey · CBCOr</p>
           </aside>
           <div className="auth-panel">
-          {step === "email" ? (
-            <>
-              <span className="eyebrow">Acceso privado</span>
-              <h1>Ingresa para escribir y administrar tus artículos.</h1>
-              {authError && <div className="form-error" role="alert">{authError}</div>}
-              {emailConfigured ? (
-                <>
-                  <p className="auth-sub">
-                    Usa tu cuenta de Google o recibe un código de 6 dígitos en tu correo.
-                  </p>
-                  <a href="/api/autores/google" className="btn btn-google btn-lg btn-block">
-                    <IconGoogle size={18} /> Iniciar sesión con Google
-                  </a>
-                  <div className="auth-divider">
-                    <span>o entra con un código por correo</span>
-                  </div>
-                  <form className="auth-form" onSubmit={sendCode}>
-                    <div className="field">
-                      <label htmlFor="author-email">Correo electrónico</label>
-                      <input
-                        id="author-email"
-                        type="email"
-                        required
-                        placeholder="nombre@correo.com"
-                        autoComplete="email"
-                        value={inputEmail}
-                        onChange={(event) => setInputEmail(event.target.value)}
-                      />
-                    </div>
-                    {error && <div className="form-error" role="alert">{error}</div>}
-                    <button type="submit" className="btn btn-outline btn-lg btn-block" disabled={loading}>
-                      {loading ? "Enviando…" : "Enviar código de 6 dígitos"}
-                    </button>
-                  </form>
-                </>
-              ) : (
-                <>
-                  <p className="auth-sub">
-                    Inicia sesión con tu cuenta de Google para verificar tu identidad. No necesitas contraseña.
-                  </p>
-                  <a href="/api/autores/google" className="btn btn-google btn-lg btn-block">
-                    <IconGoogle size={18} /> Iniciar sesión con Google
-                  </a>
-                </>
-              )}
-              {localLoginEnabled && (
-                <>
-                  <div className="auth-divider">
-                    <span>o entra con usuario y contraseña (sin Google)</span>
-                  </div>
-                  <form className="auth-form" onSubmit={localSignIn}>
-                    <div className="field">
-                      <label htmlFor="local-user">Usuario</label>
-                      <input
-                        id="local-user"
-                        type="text"
-                        required
-                        autoComplete="username"
-                        placeholder="admim"
-                        value={localUser}
-                        onChange={(event) => setLocalUser(event.target.value)}
-                      />
-                    </div>
-                    <div className="field">
-                      <label htmlFor="local-password">Contraseña</label>
-                      <input
-                        id="local-password"
-                        type="password"
-                        required
-                        autoComplete="current-password"
-                        value={localPassword}
-                        onChange={(event) => setLocalPassword(event.target.value)}
-                      />
-                    </div>
-                    {localError && <div className="form-error" role="alert">{localError}</div>}
-                    <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={localLoading}>
-                      {localLoading ? "Entrando…" : "Entrar con usuario y contraseña"}
-                    </button>
-                  </form>
-                </>
-              )}
-              <p className="auth-foot">El acceso es solo para autores y colaboradores del distrito.</p>
-            </>
-          ) : (
-            <>
-              <h1>Revisa tu correo</h1>
-              <p className="auth-sub">
-                Ingresa el código de 6 dígitos que enviamos a <strong>{inputEmail}</strong>.
-              </p>
-              {info && (
-                <div className="alert alert-success" role="status">
-                  <IconCheck size={16} /> {info}
-                </div>
-              )}
-              {demoCode && (
-                <div className="demo-code">
-                  <span>Modo demostración: no se envía un correo real. Usa este código:</span>
-                  <strong>{demoCode}</strong>
-                </div>
-              )}
-              <form className="auth-form" onSubmit={verifyCode}>
-                <div className="field">
-                  <label htmlFor="author-code">Código de 6 dígitos</label>
-                  <input
-                    id="author-code"
-                    className="code-input"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    placeholder="••••••"
-                    value={code}
-                    onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                    required
-                  />
-                </div>
-                {error && <div className="form-error">{error}</div>}
-                <button
-                  type="submit"
-                  className="btn btn-primary btn-lg btn-block"
-                  disabled={loading || code.length !== 6}
-                >
-                  {loading ? "Verificando…" : "Verificar e ingresar"}
-                </button>
-              </form>
-              <div className="auth-links">
-                <button type="button" className="link-btn" onClick={() => void sendCode()} disabled={loading}>
-                  Enviar un código nuevo
-                </button>
-                <button type="button" className="link-btn" onClick={useOtherEmail} disabled={loading}>
-                  Usar otro correo
-                </button>
+            <span className="eyebrow">Acceso privado</span>
+            <h1>Ingresa para escribir y administrar tus artículos.</h1>
+            {authError && <div className="form-error" role="alert">{authError}</div>}
+            <p className="auth-sub">Entra con tu usuario y contraseña.</p>
+            <form className="auth-form" onSubmit={localSignIn}>
+              <div className="field">
+                <label htmlFor="local-user">Usuario</label>
+                <input
+                  id="local-user"
+                  type="text"
+                  required
+                  autoComplete="username"
+                  placeholder="admim"
+                  value={localUser}
+                  onChange={(event) => setLocalUser(event.target.value)}
+                />
               </div>
-            </>
-          )}
+              <div className="field">
+                <label htmlFor="local-password">Contraseña</label>
+                <input
+                  id="local-password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={localPassword}
+                  onChange={(event) => setLocalPassword(event.target.value)}
+                />
+              </div>
+              {localError && <div className="form-error" role="alert">{localError}</div>}
+              <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={localLoading}>
+                {localLoading ? "Entrando…" : "Entrar con usuario y contraseña"}
+              </button>
+            </form>
+            <p className="auth-foot">El acceso es solo para autores y colaboradores del distrito.</p>
           </div>
         </div>
       </section>
@@ -1247,64 +1032,39 @@ export function AuthorArea({
         <div className="publish-layout">
           <form className="form-card" onSubmit={saveAuthor}>
             <div className="form-card-head">
-              <h2>Agregar autor</h2>
-            </div>
-            <div className="tab-row" role="tablist" aria-label="Tipo de acceso del autor">
-              <button type="button" role="tab" aria-selected={authorMode === "email"} className={`tab${authorMode === "email" ? " active" : ""}`} onClick={() => { setAuthorMode("email"); setAuthorError(""); }}>
-                Google o código por correo
-              </button>
-              <button type="button" role="tab" aria-selected={authorMode === "local"} className={`tab${authorMode === "local" ? " active" : ""}`} onClick={() => { setAuthorMode("local"); setAuthorError(""); }}>
-                Usuario y contraseña (sin Google)
-              </button>
+              <h2>Crear cuenta local</h2>
             </div>
             <div className="form-grid">
-              {authorMode === "email" ? (
-                <div className="field full">
-                  <label htmlFor="au-email">Correo</label>
-                  <input
-                    id="au-email"
-                    type="email"
-                    required
-                    autoComplete="off"
-                    placeholder="nombre@correo.com"
-                    value={authorForm.email}
-                    onChange={(event) => setAuthorForm({ ...authorForm, email: event.target.value })}
-                  />
-                </div>
-              ) : (
-                <>
-                  <div className="field">
-                    <label htmlFor="au-username">Usuario</label>
-                    <input
-                      id="au-username"
-                      type="text"
-                      required
-                      autoComplete="off"
-                      pattern="[a-z0-9][a-z0-9._-]{2,31}"
-                      title="De 3 a 32 letras minúsculas, números, punto, guion o guion bajo"
-                      placeholder="Ej. juan.perez"
-                      value={authorForm.username}
-                      onChange={(event) => setAuthorForm({ ...authorForm, username: event.target.value.toLowerCase() })}
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="au-password">Contraseña inicial</label>
-                    <input
-                      id="au-password"
-                      type="password"
-                      required
-                      minLength={8}
-                      maxLength={128}
-                      autoComplete="new-password"
-                      value={authorForm.password}
-                      onChange={(event) => setAuthorForm({ ...authorForm, password: event.target.value })}
-                    />
-                  </div>
-                  <p className="hint field full">
-                    Mínimo 8 caracteres, con al menos una letra y un número. La contraseña se guarda cifrada (PBKDF2-SHA256) y la persona puede cambiarla al entrar.
-                  </p>
-                </>
-              )}
+              <div className="field">
+                <label htmlFor="au-username">Usuario</label>
+                <input
+                  id="au-username"
+                  type="text"
+                  required
+                  autoComplete="off"
+                  pattern="[a-z0-9][a-z0-9._-]{2,31}"
+                  title="De 3 a 32 letras minúsculas, números, punto, guion o guion bajo"
+                  placeholder="Ej. juan.perez"
+                  value={authorForm.username}
+                  onChange={(event) => setAuthorForm({ ...authorForm, username: event.target.value.toLowerCase() })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="au-password">Contraseña inicial</label>
+                <input
+                  id="au-password"
+                  type="password"
+                  required
+                  minLength={8}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  value={authorForm.password}
+                  onChange={(event) => setAuthorForm({ ...authorForm, password: event.target.value })}
+                />
+              </div>
+              <p className="hint field full">
+                Mínimo 8 caracteres, con al menos una letra y un número. La contraseña se guarda cifrada (PBKDF2-SHA256) y la persona puede cambiarla al entrar.
+              </p>
               <div className="field">
                 <label htmlFor="au-name">Nombre</label>
                 <input
@@ -1330,7 +1090,7 @@ export function AuthorArea({
             {authorError && <div className="form-error">{authorError}</div>}
             <div className="form-actions">
               <button type="submit" className="btn btn-primary btn-lg" disabled={authorSaving}>
-                {authorSaving ? "Guardando…" : authorMode === "local" ? "Crear cuenta local" : "Agregar autor"}
+                {authorSaving ? "Guardando…" : "Crear cuenta local"}
               </button>
             </div>
           </form>
@@ -1351,7 +1111,6 @@ export function AuthorArea({
                     <li key={a.email}>
                       <div className="mis-top">
                         <span className="badge badge-soft">{ROLE_LABELS[a.role] || a.role}</span>
-                        {localUser && <span className="badge badge-solid">Sin Google</span>}
                         <span className="mis-date">{formatShortDate(a.created_at.slice(0, 10))}</span>
                       </div>
                       <h3>{a.name}</h3>
@@ -1386,8 +1145,7 @@ export function AuthorArea({
           <p className="hint">
             {email.endsWith("@local.cbcor") ? email.split("@")[0] : email} · {roleLabel}
           </p>
-          {hasPassword ? (
-            <form className="auth-form" onSubmit={changePassword}>
+          <form className="auth-form" onSubmit={changePassword}>
               <div className="field">
                 <label htmlFor="cur-password">Contraseña actual</label>
                 <input
@@ -1432,12 +1190,7 @@ export function AuthorArea({
                   {passwordSaving ? "Guardando…" : "Cambiar contraseña"}
                 </button>
               </div>
-            </form>
-          ) : (
-            <p className="mis-empty">
-              Tu cuenta entra con Google o con un código por correo, por eso no tiene contraseña. Para entrar sin Google, un administrador puede crear una cuenta local con usuario y contraseña.
-            </p>
-          )}
+          </form>
         </div>
       )}
     </section>
